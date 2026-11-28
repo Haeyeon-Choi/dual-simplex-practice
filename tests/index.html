@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Core tests</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: ui-monospace, Menlo, Consolas, monospace; margin: 16px; background: Canvas; color: CanvasText; }
+    #summary.fail { color: #c5221f; }
+    #summary.pass { color: #188038; }
+  </style>
+</head>
+<body>
+  <h1>Core tests</h1>
+  <p id="summary"></p>
+  <pre id="out"></pre>
+  <script src="../js/fraction.js"></script>
+  <script src="../js/tableau.js"></script>
+  <script src="../js/problems.js"></script>
+  <script src="../js/plot.js"></script>
+  <script src="../js/walkthrough.js"></script>
+  <script src="core.test.js"></script>
+  <script>
+    (function () {
+      var r = DS.testResults;
+      document.getElementById('out').textContent = r.lines.join('\n');
+      var s = document.getElementById('summary');
+      s.textContent = r.failed ? r.failed + ' test(s) failed' : 'All ' + r.passed + ' tests passed';
+      s.className = r.failed ? 'fail' : 'pass';
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dual Simplex Practice</title>
+  <meta name="description" content="Interactive step-by-step practice for the dual simplex method, following Section 6.2 of C. A. Tovey, Linear Optimization and Duality.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('dual-simplex-practice.theme'); } catch (e) { /* storage unavailable */ }
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 L7 6 L17 4 L21 13 L13 20 Z"/><circle cx="13" cy="20" r="2.4"/></svg>
+        Dual Simplex
+      </a>
+      <nav class="top" aria-label="Sections">
+        <a href="#method">Method</a>
+        <a href="#problem">Problem</a>
+        <a href="#practice">Practice</a>
+        <a href="#history">Iterations</a>
+        <a href="#study">Further study</a>
+        <button class="toggle" id="theme-toggle" type="button" aria-label="Toggle light and dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <div class="hero-text reveal">
+        <span class="badge">ISYE 6661 &middot; Tovey (2021), Section 6.2</span>
+        <h1>Dual simplex,<br>one pivot at a time</h1>
+        <p class="lede">Start from a basis that is dual feasible but primal infeasible. Remove one negative basic variable per pivot until every basic variable is nonnegative.</p>
+        <p class="between">You make every decision: build the tableau, pick the leaving row, run the ratio test, and compute the pivot. Each answer is checked with exact rational arithmetic.</p>
+        <div class="cta">
+          <a class="btn primary" href="#method">Watch the method</a>
+          <a class="btn secondary" href="#practice">Start practicing</a>
+        </div>
+      </div>
+      <div class="steps-card reveal" style="animation-delay:.08s">
+        <div class="steps-head">The method in four steps</div>
+        <ol class="steps-list">
+          <li><span class="sn">1</span><div><b>Start</b><p>A tableau that is dual feasible (every row-0 entry &le; 0) and primal infeasible (some basic variable &lt; 0).</p></div></li>
+          <li><span class="sn">2</span><div><b>Leaving variable</b><p>Any basic variable with a negative value. Its row is the pivot row.</p></div></li>
+          <li><span class="sn">3</span><div><b>Entering variable</b><p>Among negative pivot-row entries, the minimum ratio |d<sub>j</sub> &divide; a<sub>rj</sub>|. No negative entry: the LP is infeasible.</p></div></li>
+          <li><span class="sn">4</span><div><b>Pivot, repeat</b><p>Divide the pivot row, clear the pivot column. Stop when every basic variable is &ge; 0.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="method" class="block wrap">
+      <div class="shead"><span class="num">01</span><h2>How it works</h2><span class="shead-sub">Example and pivot choices from Tovey (2021), Section 6.2, tableaux (6.1)&ndash;(6.3)</span></div>
+      <div class="card player" id="walkthrough" tabindex="-1">
+        <div class="player-top">
+          <div class="player-step">
+            <div class="eyebrow" data-wt="count"></div>
+            <h3 data-wt="title"></h3>
+          </div>
+          <div class="player-ctrl">
+            <button type="button" class="icon-btn" data-wt="prev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button type="button" class="primary play" data-wt="play" aria-label="Play">
+              <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+              <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13"/></svg>
+              <span class="lbl">Play</span>
+            </button>
+            <button type="button" class="icon-btn" data-wt="next" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="icon-btn ghost restart" data-wt="restart" aria-label="Back to step 1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/></svg></button>
+            <span class="ctrl-sep" aria-hidden="true"></span>
+            <button type="button" class="voice" data-wt="voice" aria-pressed="true" aria-label="Voice narration">
+              <svg class="i-voice-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+              <svg class="i-voice-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+              <span class="lbl">Voice</span>
+            </button>
+          </div>
+        </div>
+        <div class="player-progress"><div class="bar" data-wt="bar"></div></div>
+        <div class="player-body">
+          <div class="player-left">
+            <div class="table-scroll" data-wt="table"></div>
+            <div class="player-extra" data-wt="extra"></div>
+          </div>
+          <div class="player-right">
+            <div class="plot-view" data-wt="plot"></div>
+          </div>
+        </div>
+        <p class="player-text" data-wt="text" aria-live="polite"></p>
+        <ol class="timeline" data-wt="timeline" aria-label="Steps"></ol>
+        <div class="player-foot">
+          <label class="pick" data-wt="voicepick-wrap"><span>Voice</span><select data-wt="voicepick"></select></label>
+          <label class="pick"><span>Speed</span>
+            <select data-wt="rate">
+              <option value="0.8">0.8&times;</option>
+              <option value="1" selected>1&times;</option>
+              <option value="1.2">1.2&times;</option>
+              <option value="1.4">1.4&times;</option>
+            </select>
+          </label>
+          <p class="player-note" data-wt="note"></p>
+        </div>
+      </div>
+      <div class="scroll-x compare-wrap">
+        <table class="res compare">
+          <caption>Primal and dual simplex on the same full tableau (Tovey, Sections 5.3 and 6.2).</caption>
+          <thead><tr><th></th><th>Primal simplex</th><th>Dual simplex</th></tr></thead>
+          <tbody>
+            <tr><td>Maintains</td><td>primal feasibility (RHS &ge; 0)</td><td>dual feasibility (row 0 &le; 0)</td></tr>
+            <tr><td>Works toward</td><td>dual feasibility</td><td>primal feasibility</td></tr>
+            <tr><td>Chooses first</td><td>entering column</td><td>leaving row</td></tr>
+            <tr><td>Ratio test over</td><td>positive entries of the pivot column</td><td>negative entries of the pivot row</td></tr>
+            <tr><td>Objective row RHS</td><td>improves toward the optimum</td><td>moves from a superoptimal value to the optimum</td></tr>
+            <tr><td>Special exit</td><td>unbounded LP</td><td>infeasible LP</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="problem" class="block wrap">
+      <div class="shead"><span class="num">02</span><h2>Choose a problem</h2></div>
+      <div class="card">
+        <div class="seg" role="tablist" aria-label="Problem source">
+          <button type="button" role="tab" id="tab-btn-book" data-tab="book" aria-selected="true" aria-controls="tab-book">Book examples</button>
+          <button type="button" role="tab" id="tab-btn-random" data-tab="random" aria-selected="false" aria-controls="tab-random">Random</button>
+          <button type="button" role="tab" id="tab-btn-custom" data-tab="custom" aria-selected="false" aria-controls="tab-custom">Your own LP</button>
+        </div>
+
+        <div class="tab-body" id="tab-book" role="tabpanel" aria-labelledby="tab-btn-book">
+          <div class="row-controls">
+            <label for="book-select">Example</label>
+            <select id="book-select"></select>
+            <button type="button" class="primary" data-act="load-book">Load</button>
+          </div>
+        </div>
+
+        <div class="tab-body" id="tab-random" role="tabpanel" aria-labelledby="tab-btn-random" hidden>
+          <div class="row-controls">
+            <label for="rnd-n">Variables</label>
+            <select id="rnd-n"><option value="2" selected>2</option><option value="3">3</option></select>
+            <label for="rnd-m">Constraints</label>
+            <select id="rnd-m"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select>
+            <label for="rnd-outcome">Outcome</label>
+            <select id="rnd-outcome">
+              <option value="either" selected>either (not told)</option>
+              <option value="optimal">has an optimal solution</option>
+              <option value="infeasible">is infeasible</option>
+            </select>
+            <button type="button" class="primary" data-act="gen-random">Generate</button>
+          </div>
+          <p class="muted small-text">Random problems minimize with c &ge; 0, so the slack basis is dual feasible. Every entry stays small along the most negative rule's path. Two variables give a primal picture; two constraints give a dual picture.</p>
+        </div>
+
+        <div class="tab-body" id="tab-custom" role="tabpanel" aria-labelledby="tab-btn-custom" hidden>
+          <div id="custom-editor"></div>
+        </div>
+
+        <div id="problem-msg" class="problem-msg" aria-live="polite"></div>
+        <div id="problem-view" class="problem-view"></div>
+      </div>
+    </section>
+
+    <section id="practice" class="block wrap">
+      <div class="shead">
+        <span class="num">03</span><h2>Practice</h2>
+        <ol id="stepper" class="stepper" aria-label="Progress"></ol>
+      </div>
+      <div class="practice-grid">
+        <div class="card work" id="work-panel">
+          <div class="step-head">
+            <div class="eyebrow" id="step-eyebrow"></div>
+            <h3 id="step-title">Choose a problem</h3>
+            <p id="step-text" class="step-text"></p>
+          </div>
+          <div id="tableau-view" class="table-scroll"></div>
+          <div id="grid-view" class="table-scroll"></div>
+          <div id="controls" class="controls"></div>
+          <div id="feedback" class="feedback" aria-live="polite"></div>
+          <div id="hint-view" class="hint-view"></div>
+          <div id="result-view" class="result-view"></div>
+        </div>
+
+        <aside class="side">
+          <figure class="figure-card" id="plot-card">
+            <div class="flabel"><span id="plot-title">Geometry</span><span class="plot-tabs" id="plot-tabs"></span></div>
+            <div id="plot-view" class="plot-view"></div>
+            <figcaption id="plot-note" class="plot-note"></figcaption>
+          </figure>
+          <div class="tiles" id="stats"></div>
+          <div class="card values" id="values-view"></div>
+          <details class="card settings" id="settings-panel">
+            <summary>Settings</summary>
+            <fieldset>
+              <legend>Leaving variable rule</legend>
+              <label><input type="radio" name="leavingRule" value="any"> Any negative basic variable (Section 6.2)</label>
+              <label><input type="radio" name="leavingRule" value="most"> Most negative only</label>
+            </fieldset>
+            <fieldset>
+              <legend>Numbers</legend>
+              <label><input type="radio" name="numFmt" value="frac"> Fractions</label>
+              <label><input type="radio" name="numFmt" value="dec"> Decimals when exact</label>
+            </fieldset>
+            <fieldset>
+              <legend>Practice</legend>
+              <label><input type="checkbox" name="practiceBuild"> Build the initial tableau</label>
+              <label><input type="checkbox" name="practicePivot"> Do the pivot arithmetic</label>
+              <label><input type="checkbox" name="showValues"> Show current primal and dual values</label>
+            </fieldset>
+          </details>
+        </aside>
+      </div>
+    </section>
+
+    <section id="history" class="block wrap">
+      <div class="shead"><span class="num">04</span><h2>Iterations</h2></div>
+      <div id="history-view" class="history-view"></div>
+    </section>
+
+    <section id="study" class="block wrap">
+      <div class="shead"><span class="num">05</span><h2>Further study</h2><span class="shead-sub">Every entry was checked against its source; links checked November 2026</span></div>
+
+      <div class="study-grid">
+        <article class="card study-card">
+          <div class="study-h">
+            <span class="study-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></span>
+            <div><h3>In the course textbook</h3><p>Tovey (2021), sections to read next</p></div>
+          </div>
+          <ol class="read-list">
+            <li><span class="sec">&sect;6.2</span><div><b>Dual Simplex Method</b><p>The method on tableaux (6.1)&ndash;(6.3), how it ends, and why solvers use it more often than the primal simplex method.</p></div></li>
+            <li><span class="sec">&sect;6.2.1</span><div><b>An Example of Both the Primal and Dual Simplex Algorithms, with Geometry</b><p>One LP solved by both methods, with a picture of every iterate; the dual simplex tableaux are in Figure 6.7. <a href="#problem" data-load="sec6.2.1">Load it in Practice</a></p></div></li>
+            <li><span class="sec">&sect;5.3</span><div><b>The Full Tableau Method</b><p>The tableau layout used on this page: row 0, the RHS column, and the pivot.</p></div></li>
+            <li><span class="sec">&sect;4.3</span><div><b>Theorems of the Alternative</b><p>Certificates of infeasibility, like the one the method finds when a row has a negative RHS and no negative entry.</p></div></li>
+            <li><span class="sec">&sect;6.4</span><div><b>Self-Dual Parametric Algorithm</b><p>Starts from any basis and uses both primal and dual pivots.</p></div></li>
+            <li><span class="sec">&sect;7.2</span><div><b>Sensitivity Analysis</b><p>After a change of b or an added constraint, the old basis stays dual feasible, so the dual simplex method re-solves the LP.</p></div></li>
+            <li><span class="sec">&sect;15.2</span><div><b>Solving IPs</b><p>Branch and bound and cutting planes re-solve one LP after another with the dual simplex method.</p></div></li>
+            <li><span class="sec">&sect;6.7</span><div><b>Notes and References</b><p>History of the method, which is due to Lemke (1954).</p></div></li>
+          </ol>
+        </article>
+
+        <article class="card study-card">
+          <div class="study-h">
+            <span class="study-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4h6M8 4h8v3H8z"/><path d="M6 6h12v15H6z"/><path d="M9 11.5l1.8 1.8L15 9.5M9 17h6"/></svg></span>
+            <div><h3>Exercises</h3><p>Tovey (2021), Section 6.8</p></div>
+          </div>
+          <ul class="ex-list">
+            <li><span class="pn">4</span><span>Set up the dual simplex start; find the first leaving and entering variables.</span><a class="try" href="#problem" data-load="p6.4">Try it</a></li>
+            <li><span class="pn">5</span><span>An infeasible LP: the contradiction and the dual direction of unboundedness.</span><a class="try" href="#problem" data-load="p6.5">Try it</a></li>
+            <li><span class="pn">6, 7</span><span>Repeat the Section 6.2.1 example for a one-variable LP (7 adds a constraint).</span></li>
+            <li><span class="pn">8</span><span>Build a tableau that shows primal infeasibility, and the dual ray.</span></li>
+            <li><span class="pn">9</span><span>One variable with two lower bounds, by the dual simplex method.</span><a class="try" href="#problem" data-load="p6.9">Try it</a></li>
+            <li><span class="pn">12</span><span>The Section 6.2.1 example with your own 2 &times; 2 data.</span><a class="try" href="#problem" data-open-tab="custom">Your LP</a></li>
+            <li><span class="pn">13</span><span>Find a point with Ax &le; b, x &ge; 0 using the dual simplex method.</span></li>
+            <li><span class="pn">21</span><span>A perturbation method that guarantees finite termination.</span></li>
+            <li><span class="pn">23</span><span>One dual simplex pivot against one primal simplex pivot on the dual LP.</span></li>
+            <li><span class="pn">24</span><span>Can the entering variable leave in the next iteration?</span></li>
+            <li><span class="pn">27</span><span>A zero RHS at the optimum: is the optimal dual solution unique?</span></li>
+            <li><span class="pn">29</span><span>A dual ray found by the method, and the contradiction in the primal constraints.</span></li>
+            <li><span class="pn">37</span><span>Combine the method with bounded variables (Section 6.1).</span></li>
+            <li><span class="pn">41</span><span>Why the dual simplex method tends to be fast in practice.</span></li>
+          </ul>
+          <div class="study-sub">Course videos</div>
+          <p class="study-p">ISYE 6661 lectures in the Canvas Media Gallery: <b>Chapter 6 &mdash; Dual Simplex Algorithm</b>, parts 1, 2 and 3.</p>
+        </article>
+      </div>
+
+      <div class="study-grid">
+        <article class="card study-card">
+          <div class="study-h">
+            <span class="study-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="M15.5 5.2l3.8-1 3.7 15.5-3.8 1z"/></svg></span>
+            <div><h3>Other textbooks</h3><p>The same method in other notation</p></div>
+          </div>
+          <ul class="res-list">
+            <li><div class="res-top"><a href="http://www.athenasc.com/linoptbook.html" target="_blank" rel="noopener">Introduction to Linear Optimization</a><span class="loc">&sect;4.5</span></div>
+              <div class="res-meta">D. Bertsimas, J. N. Tsitsiklis &middot; Athena Scientific, 1997</div>
+              <p>&ldquo;Standard form problems and the dual simplex method,&rdquo; in the duality chapter, right before Farkas&rsquo; lemma.</p></li>
+            <li><div class="res-top"><a href="https://doi.org/10.1007/978-3-030-39415-8" target="_blank" rel="noopener">Linear Programming: Foundations and Extensions, 5th ed.</a><span class="loc">Ch. 5 &sect;6</span></div>
+              <div class="res-meta">R. J. Vanderbei &middot; Springer, 2020</div>
+              <p>Dictionary notation. The method also appears in matrix notation (Ch. 6 &sect;4) and for problems in general form (Ch. 9 &sect;2).</p></li>
+            <li><div class="res-top"><a href="https://doi.org/10.1007/b97283" target="_blank" rel="noopener">Linear Programming 2: Theory and Extensions</a><span class="loc">&sect;6.3</span></div>
+              <div class="res-meta">G. B. Dantzig, M. N. Thapa &middot; Springer, 2003</div>
+              <p>A chapter of simplex variants, like Tovey&rsquo;s Chapter 6, next to the self-dual parametric and primal-dual algorithms.</p></li>
+            <li><div class="res-top"><a href="https://www.mheducation.com/highered/product/introduction-to-operations-research-hillier.html" target="_blank" rel="noopener">Introduction to Operations Research, 11th ed.</a><span class="loc">&sect;8.1</span></div>
+              <div class="res-meta">F. S. Hillier, G. J. Lieberman &middot; McGraw-Hill, 2021</div>
+              <p>&ldquo;The Dual Simplex Method&rdquo; opens the chapter on other algorithms for linear programming.</p></li>
+            <li><div class="res-top"><a href="https://web.mit.edu/15.053/www/AMP-Chapter-04.pdf" target="_blank" rel="noopener">Applied Mathematical Programming, Chapter 4</a><span class="loc">&sect;4.6</span><span class="free">Free</span></div>
+              <div class="res-meta">S. P. Bradley, A. C. Hax, T. L. Magnanti &middot; Addison-Wesley, 1977 &middot; chapters hosted by MIT 15.053</div>
+              <p>Tableau form for a max problem; the pivot row is the one with the most negative RHS.</p></li>
+          </ul>
+        </article>
+
+        <article class="card study-card">
+          <div class="study-h">
+            <span class="study-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z"/><path d="M8 21h8M12 17v4"/><path d="M7 9h6M7 12h10"/></svg></span>
+            <div><h3>Free lecture notes</h3><p>University courses, open PDFs</p></div>
+          </div>
+          <ul class="res-list">
+            <li><div class="res-top"><a href="https://www2.isye.gatech.edu/~nemirovs/OPTILN2024FallNoSol.pdf" target="_blank" rel="noopener">Introduction to Linear Optimization (ISYE 6661 lecture notes)</a><span class="loc">&sect;4.3.5</span><span class="free">Free</span></div>
+              <div class="res-meta">A. Nemirovski &middot; Georgia Tech, 2024</div>
+              <p>ISYE 6661 notes by another Georgia Tech instructor: one step of the method (&sect;4.3.5.1) and its convergence (&sect;4.3.5.2).</p></li>
+            <li><div class="res-top"><a href="https://ocw.mit.edu/courses/6-251j-introduction-to-mathematical-programming-fall-2009/b93d1665d7a8f05ea626b8f04c7ad66c_MIT6_251JF09_lec09.pdf" target="_blank" rel="noopener">Lecture 9: Duality Theory II</a><span class="loc">slides</span><span class="free">Free</span></div>
+              <div class="res-meta">MIT OpenCourseWare 6.251J / 15.081J &middot; D. Bertsimas, Fall 2009</div>
+              <p>The dual simplex algorithm, then duality and degeneracy.</p></li>
+            <li><div class="res-top"><a href="https://people.orie.cornell.edu/dpw/orie6300/Lectures/lec15.pdf" target="_blank" rel="noopener">Lecture 15: Varieties of Simplex Method: Dual Simplex</a><span class="loc">notes</span><span class="free">Free</span></div>
+              <div class="res-meta">Cornell ORIE 6300 &middot; D. P. Williamson (scribe E. Fischer), 2014</div>
+              <p>The method, why it often works better in practice, and warm starts after b changes.</p></li>
+            <li><div class="res-top"><a href="https://sites.math.washington.edu/~burke/crs/407/lectures/L11-dual-simplex.pdf" target="_blank" rel="noopener">Lecture 11: The Dual Simplex Algorithm</a><span class="loc">slides</span><span class="free">Free</span></div>
+              <div class="res-meta">University of Washington Math 407 &middot; J. V. Burke</div>
+              <p>Tableau slides that start from a dual feasible tableau, close to the format of this page.</p></li>
+            <li><div class="res-top"><a href="https://vanderbei.princeton.edu/307/lectures/lec7_show.pdf" target="_blank" rel="noopener">ORF 307 Lecture 7: Duality II</a><span class="loc">slides</span><span class="free">Free</span></div>
+              <div class="res-meta">Princeton &middot; R. J. Vanderbei, 2019</div>
+              <p>Each dual simplex pivot shown on the primal and the dual dictionary side by side.</p></li>
+            <li><div class="res-top"><a href="https://webspace.maths.qmul.ac.uk/felix.fischer/teaching/mor/notes/notes4.pdf" target="_blank" rel="noopener">Lecture 4: Advanced Simplex Procedures</a><span class="loc">&sect;4.2</span><span class="free">Free</span></div>
+              <div class="res-meta">Mathematics of Operational Research (Cambridge Part III) &middot; F. Fischer, 2014</div>
+              <p>Short notes, including re-solving after a constraint is added; &sect;4.3 then covers Gomory&rsquo;s cutting plane method.</p></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="study-grid">
+        <article class="card study-card">
+          <div class="study-h">
+            <span class="study-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 15.5h7M9 19h4"/></svg></span>
+            <div><h3>Papers</h3><p>Origin of the method and how solvers make it fast</p></div>
+          </div>
+          <ul class="res-list">
+            <li><div class="res-top"><a href="https://doi.org/10.1002/nav.3800010107" target="_blank" rel="noopener">The dual method of solving the linear programming problem</a></div>
+              <div class="res-meta">C. E. Lemke &middot; Naval Research Logistics Quarterly 1(1):36&ndash;47, 1954</div>
+              <p>The original paper, cited in Tovey, Section 6.7.</p></li>
+            <li><div class="res-top"><a href="https://doi.org/10.1002/nav.3800020406" target="_blank" rel="noopener">Cycling in the dual simplex algorithm</a></div>
+              <div class="res-meta">E. M. L. Beale &middot; Naval Research Logistics Quarterly 2(4):269&ndash;275, 1955</div>
+              <p>An example of cycling built on the dual simplex method; cited in Tovey, Section 5.6.</p></li>
+            <li><div class="res-top"><a href="https://doi.org/10.1007/BF01581089" target="_blank" rel="noopener">Steepest-edge simplex algorithms for linear programming</a></div>
+              <div class="res-meta">J. J. Forrest, D. Goldfarb &middot; Mathematical Programming 57:341&ndash;374, 1992</div>
+              <p>Steepest-edge pivot rules for simplex algorithms.</p></li>
+            <li><div class="res-top"><a href="https://doi.org/10.1287/opre.50.1.3.17780" target="_blank" rel="noopener">Solving real-world linear programs: A decade and more of progress</a></div>
+              <div class="res-meta">R. E. Bixby &middot; Operations Research 50(1):3&ndash;15, 2002</div>
+              <p>One person&rsquo;s view of computational LP, with a close look at its progress since 1987.</p></li>
+            <li><div class="res-top"><a href="https://doi.org/10.1007/s10589-008-9207-4" target="_blank" rel="noopener">Progress in the dual simplex algorithm for solving large scale LP problems</a></div>
+              <div class="res-meta">A. Koberstein &middot; Computational Optimization and Applications 41(2):185&ndash;204, 2008</div>
+              <p>Techniques for a fast and numerically stable dual simplex code.</p></li>
+            <li><div class="res-top"><a href="https://doi.org/10.1007/s12532-017-0130-5" target="_blank" rel="noopener">Parallelizing the dual revised simplex method</a><span class="free">Open access</span></div>
+              <div class="res-meta">Q. Huangfu, J. A. J. Hall &middot; Mathematical Programming Computation 10(1):119&ndash;142, 2018</div>
+              <p>The parallel dual simplex work cited by the HiGHS solver documentation.</p></li>
+          </ul>
+        </article>
+
+        <article class="card study-card">
+          <div class="study-h">
+            <span class="study-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 5.5l4 4-9 9H5.5v-4z"/><path d="M12.5 7.5l4 4"/></svg></span>
+            <div><h3>Tools, software, and video</h3><p>Pivot by hand, then see what solvers do</p></div>
+          </div>
+          <ul class="res-list">
+            <li><div class="res-top"><a href="https://vanderbei.princeton.edu/JAVA/pivot/simple.html" target="_blank" rel="noopener">Simple Pivot Tool</a><span class="free">Free</span></div>
+              <div class="res-meta">Online tool linked from the companion page of Vanderbei&rsquo;s textbook</div>
+              <p>Pivot random dictionaries in the browser; primal infeasible right-hand sides are highlighted.</p></li>
+            <li><div class="res-top"><a href="https://ergo-code.github.io/HiGHS/stable/solvers/" target="_blank" rel="noopener">HiGHS documentation: Solvers</a><span class="free">Free</span></div>
+              <div class="res-meta">HiGHS, an open-source LP and MIP solver</div>
+              <p>Its simplex solver uses the dual simplex method by default, as the faster and more robust choice.</p></li>
+            <li><div class="res-top"><a href="https://docs.scipy.org/doc/scipy/reference/optimize.linprog-highs-ds.html" target="_blank" rel="noopener">scipy.optimize.linprog(method=&rsquo;highs-ds&rsquo;)</a><span class="free">Free</span></div>
+              <div class="res-meta">SciPy documentation</div>
+              <p>Run the HiGHS dual simplex method from Python and compare its answer with your tableau.</p></li>
+            <li><div class="res-top"><a href="https://docs.gurobi.com/projects/optimizer/en/current/reference/parameters.html" target="_blank" rel="noopener">Gurobi parameter reference: Method</a></div>
+              <div class="res-meta">Gurobi Optimizer Reference Manual</div>
+              <p>Method = 1 selects the dual simplex method for an LP or for the root relaxation of a MIP.</p></li>
+            <li><div class="res-top"><a href="https://video.bilkent.edu.tr/en/video/250-complementary-slackness-conditions-continued-the-dual-simplex-method" target="_blank" rel="noopener">IE 202, Lectures 36&ndash;37: the dual simplex method</a><span class="free">Free</span></div>
+              <div class="res-meta">Bilkent University video library &middot; E. A. Y&#305;ld&#305;r&#305;m, 2009</div>
+              <p>Classroom recordings: Lecture 36 introduces the method and Lecture 37 continues it.</p></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-grid">
+      <div>
+        <div class="auth">Dual Simplex Practice &middot; ISYE 6661 course project</div>
+        <div class="aff">An illustrative program for Section 6.2 of the course textbook. All arithmetic is exact (rational numbers).</div>
+        <div class="aff">Core tests: <a href="tests/index.html">tests/index.html</a></div>
+      </div>
+      <div class="cite-block" id="source">
+        <div class="cite-h">Source textbook</div>
+        <p class="cite">Craig A. Tovey. <cite>Linear Optimization and Duality: A Modern Exposition</cite>. 1st ed. Boca Raton, FL: CRC Press (Taylor &amp; Francis Group), 2021. ISBN 978-1-4398-8746-2 (hardback), 978-1-315-11721-8 (eBook).</p>
+        <p class="aff">The method follows Section 6.2, and the example in the Method section is the book&rsquo;s example with its tableaux (6.1)&ndash;(6.3). Every book problem on this page is labeled with its section and problem number. Tableau conventions follow Chapter 6: row 0 is x<sub>0</sub> &minus; c&middot;x = 0, so its entries are the negated reduced costs. The explanations, pictures, and narration are written for this project; no text is copied from the book.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/fraction.js"></script>
+  <script src="js/tableau.js"></script>
+  <script src="js/problems.js"></script>
+  <script src="js/plot.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/walkthrough.js"></script>
+</body>
+</html>
