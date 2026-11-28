@@ -47,7 +47,7 @@
   const THEME_KEY = 'dual-simplex-practice.theme';
   const STEPS = ['Build', 'Start', 'Leave', 'Enter', 'Pivot', 'Done'];
   const STEP_INDEX = { build: 0, start: 1, leave: 2, enter: 3, pivot: 4, optimal: 5, infeasible: 5, cannot: 5 };
-  const PRIMAL_NOTE = 'Shaded: feasible region. Numbered points: the basic solution after each iteration; hollow red points are infeasible. Red lines: constraints the current basic solution violates (their basic slack is negative). Dashed: the level line c&middot;x = RHS of row 0. Hover a tableau row to find its line.';
+  const PRIMAL_NOTE = 'Shaded: feasible region. Numbered points: the basic solution after each iteration; hollow red points are infeasible. Red lines: constraints the current basic solution violates (their basic slack is negative). Dashed: the level line of the objective through the current basic solution. Hover a tableau row to find its line.';
   const DUAL_NOTE = 'Shaded: dual feasible region {y : A<sup>T</sup>y &le; c, sign constraints}. Every dual simplex iterate stays inside it, and the dashed level line b&middot;y = RHS of row 0 moves up at each iteration. Line labels name the primal variable of each dual constraint.';
 
   // ------------------------------------------------------------------ small helpers
@@ -406,9 +406,11 @@
     const title = $('step-title');
     const rect = title.getBoundingClientRect();
     const scrolling = rect.top < 0 || rect.top > window.innerHeight - 80;
-    if (scrolling) title.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // no explicit behavior: the scroll follows html { scroll-behavior }, which reduced motion turns off
+    if (scrolling) title.scrollIntoView({ block: 'start' });
     // focusing would scroll again, to the input, and push the step title and the LP card out of view
     if (state.phase === 'build') focusGridRow(0, scrolling);
+    else title.focus({ preventScroll: scrolling }); // keyboard focus follows the view (e.g. after "Try it" in section 05)
   }
 
   function continueBuild() {
@@ -820,7 +822,8 @@
       let cls = i < cur ? 'done' : (i === cur ? 'current' : '');
       if (i === 0 && state.buildSkipped) cls = 'skipped';
       const mark = cls === 'done' ? '&#10003;' : String(i + 1);
-      return '<li class="' + cls + '"' + (i === cur ? ' aria-current="step"' : '') + '><span class="n">' + mark + '</span>' + label + '</li>';
+      const skipped = cls === 'skipped' ? '<span class="sr-only"> (skipped)</span>' : '';
+      return '<li class="' + cls + '"' + (i === cur ? ' aria-current="step"' : '') + '><span class="n">' + mark + '</span>' + label + skipped + '</li>';
     }).join('');
   }
 
@@ -1062,7 +1065,7 @@
         terms.push(fmt(w) + ' &times; (' + linearHTML(row0.slice(0, T.n), names) + ' &le; ' + fmt(TB.rhs(state.T0, i + 1)) + ')');
       });
       h += '<p>Certificate: the slack columns of this row give the multipliers w = (' + cert.w.map(fmt).join(', ') + ') of the initial rows written as &le; constraints. ' + terms.join(' + ') + ' gives ' + linearHTML(cert.coef, names) + ' &le; ' + fmt(cert.rhs) + ', which contradicts x &ge; 0.</p>';
-      h += '<p>By weak duality, the dual LP is unbounded (Section 6.2).</p>';
+      h += '<p>In the dual LP this row is a ray along which the dual objective is unbounded, so by weak duality the primal LP has no feasible solution (Section 6.2).</p>';
     } else if (state.phase === 'cannot') {
       bad = true;
       h = '<h3>No dual feasible start</h3><p>Row-0 entries ' + positiveRow0List(T) + ' are positive. For a minimize problem this happens when some c<sub>j</sub> &lt; 0 (for maximize, when some c<sub>j</sub> &gt; 0). The slack basis is then not dual feasible, so the dual simplex method of Section 6.2 cannot start from it. Use the primal simplex method of Chapter 5, or change the problem.</p>';

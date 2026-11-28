@@ -1,5 +1,7 @@
 # Dual Simplex Practice
 
+**Live site: <https://haeyeon-choi.github.io/dual-simplex-practice/>**
+
 Interactive, step-by-step practice for the dual simplex method of Section 6.2 of the course textbook
 (ISYE 6661 course project):
 
@@ -13,13 +15,13 @@ source (section, tableau, or problem number).
 ## What is on the page
 
 1. **Method** (section 01): an animated walkthrough of the book's Section 6.2 example with the book's own
-   pivot choices (x5 leaves and x1 enters, then x3 leaves and x2 enters). Play reads every step aloud with
-   the browser's speech synthesizer (Web Speech API) and moves on when the reading ends. Each sentence on
-   screen has a spoken version written for listening ("x 5 is minus 90, which is negative, so x 5 leaves
-   the basis") instead of a symbol-by-symbol reading. The page picks the most natural English voice the
-   browser offers (Edge "Natural" voices, macOS/iOS Premium and Enhanced voices, Chrome's Google voices;
-   novelty voices are never used), and the listener can pick another voice, change the speed, or turn the
-   voice off. Without a voice, each step stays up for its reading time. The arrow keys step through.
+   pivot choices (x5 leaves and x1 enters, then x3 leaves and x2 enters). Play reads every step aloud and
+   moves on when the reading ends, highlighting the sentence being read. Each sentence on screen has a
+   spoken version written for listening ("x 5 is minus 90, which is negative, so x 5 leaves the basis")
+   instead of a symbol-by-symbol reading. By default the narration is a recording (see *Narration audio*
+   below), so every visitor hears the same voice on any browser or phone. The voice menu also offers the
+   browser's own voices (Web Speech API), most natural first; the listener can change the speed or turn
+   the voice off. Without a voice, each step stays up for its reading time. The arrow keys step through.
 2. **Problem** (02): book examples (Section 6.2 tableau (6.1), Section 6.2.1, Section 6.8 Problems 4, 5, 9),
    a random generator that keeps all entries small, and a custom LP editor.
 3. **Practice** (03): the student performs every step, and each answer is checked with exact rational arithmetic:
@@ -60,14 +62,36 @@ Then open <http://127.0.0.1:8661/>. Opening `index.html` directly also works.
 Open `tests/index.html` in a browser, or run with JavaScriptCore on macOS:
 
 ```bash
-/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc js/fraction.js js/tableau.js js/problems.js js/plot.js js/walkthrough.js tests/core.test.js
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/dom-stub.js js/fraction.js js/tableau.js js/problems.js js/plot.js js/app.js js/narration-data.js js/walkthrough.js tests/core.test.js
 ```
 
 The tests check the book's tableaux (6.1) to (6.3) entry by entry, the Section 6.2.1 path, Problems 4, 5, and 9,
 the infeasibility certificate, max problems, `=` constraints, the random generator, the geometry, the sparkline
 labels, the walkthrough timeline (including a start that is not dual feasible and one that is already optimal),
-its narration (the book's choice in iteration 2, a degenerate pivot, a max problem), and the text sent to the
-speech synthesizer. A module that is not loaded counts as a failure.
+its narration (the book's choice in iteration 2, a degenerate pivot, max problems), the text sent to the speech
+synthesizer, and that the recorded narration still matches what every step says. A module that is not loaded
+counts as a failure. `tools/dom-stub.js` only lets `js/app.js` load without a browser.
+
+## Narration audio
+
+The Method narration is recorded with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an open-source
+text-to-speech model (Apache-2.0), voice `af_heart`: one MP3 per step in `audio/`, for both number formats
+(Fractions and Decimals), with the start and end time of every sentence in `js/narration-data.js`. The text comes
+from the page's own narration code, and the player uses a recording only when its text matches the step exactly;
+otherwise it falls back to the browser's voice. After changing the narration text, record it again
+(needs jsc, ffmpeg, and a Python environment with Kokoro):
+
+```bash
+python3 -m venv ~/Projects/.venv-kokoro && ~/Projects/.venv-kokoro/bin/pip install "kokoro>=0.9.4" soundfile
+```
+
+```bash
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tools/dom-stub.js js/fraction.js js/tableau.js js/problems.js js/plot.js js/app.js js/walkthrough.js tools/narration-script.js > tools/narration-script.json
+```
+
+```bash
+~/Projects/.venv-kokoro/bin/python tools/make_narration.py af_heart
+```
 
 ## Deploy with GitHub Pages
 
@@ -85,9 +109,13 @@ speech synthesizer. A module that is not loaded counts as a failure.
 | `js/plot.js` | SVG pictures of the primal and dual spaces, sparkline |
 | `js/app.js` | User interface of the Practice section (state machine over the steps above) |
 | `js/walkthrough.js` | Method section: timeline, narration text, speech, animated player |
+| `js/narration-data.js` | Recorded narration: file, duration, and sentence times of every step (generated) |
+| `audio/` | Recorded narration, one MP3 per distinct step text (generated) |
 | `css/style.css` | Styles (light and dark themes) |
 | `tests/` | Core tests |
 | `tools/serve.py` | Local preview server with caching disabled |
+| `tools/narration-script.js`, `tools/make_narration.py` | Export the narration text and record it |
+| `tools/dom-stub.js` | Lets `js/app.js` load under jsc |
 
 ## Conventions
 

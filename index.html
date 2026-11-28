@@ -181,7 +181,7 @@
         <div class="card work" id="work-panel">
           <div class="step-head">
             <div class="eyebrow" id="step-eyebrow"></div>
-            <h3 id="step-title">Choose a problem</h3>
+            <h3 id="step-title" tabindex="-1">Choose a problem</h3>
             <p id="step-text" class="step-text"></p>
           </div>
           <div id="tableau-view" class="table-scroll"></div>
@@ -245,7 +245,7 @@
             <li><span class="sec">&sect;6.4</span><div><b>Self-Dual Parametric Algorithm</b><p>Starts from any basis and uses both primal and dual pivots.</p></div></li>
             <li><span class="sec">&sect;7.2</span><div><b>Sensitivity Analysis</b><p>After a change of b or an added constraint, the old basis stays dual feasible, so the dual simplex method re-solves the LP.</p></div></li>
             <li><span class="sec">&sect;15.2</span><div><b>Solving IPs</b><p>Branch and bound and cutting planes re-solve one LP after another with the dual simplex method.</p></div></li>
-            <li><span class="sec">&sect;6.7</span><div><b>Notes and References</b><p>History of the method, which is due to Lemke (1954).</p></div></li>
+            <li><span class="sec">&sect;6.7</span><div><b>Notes and References</b><p>Credits the method to Lemke (1954); the rest of the section is the history of the primal-dual method.</p></div></li>
           </ol>
         </article>
 
@@ -268,7 +268,7 @@
             <li><span class="pn">27</span><span>A zero RHS at the optimum: is the optimal dual solution unique?</span></li>
             <li><span class="pn">29</span><span>A dual ray found by the method, and the contradiction in the primal constraints.</span></li>
             <li><span class="pn">37</span><span>Combine the method with bounded variables (Section 6.1).</span></li>
-            <li><span class="pn">41</span><span>Why the dual simplex method tends to be fast in practice.</span></li>
+            <li><span class="pn">41</span><span>Why the dual method beats the primal method in practice by more than the ratio of columns to rows predicts.</span></li>
           </ul>
           <div class="study-sub">Course videos</div>
           <p class="study-p">ISYE 6661 lectures in the Canvas Media Gallery: <b>Chapter 6 &mdash; Dual Simplex Algorithm</b>, parts 1, 2 and 3.</p>
@@ -320,10 +320,10 @@
               <p>Tableau slides that start from a dual feasible tableau, close to the format of this page.</p></li>
             <li><div class="res-top"><a href="https://vanderbei.princeton.edu/307/lectures/lec7_show.pdf" target="_blank" rel="noopener">ORF 307 Lecture 7: Duality II</a><span class="loc">slides</span><span class="free">Free</span></div>
               <div class="res-meta">Princeton &middot; R. J. Vanderbei, 2019</div>
-              <p>Each dual simplex pivot shown on the primal and the dual dictionary side by side.</p></li>
-            <li><div class="res-top"><a href="https://webspace.maths.qmul.ac.uk/felix.fischer/teaching/mor/notes/notes4.pdf" target="_blank" rel="noopener">Lecture 4: Advanced Simplex Procedures</a><span class="loc">&sect;4.2</span><span class="free">Free</span></div>
+              <p>The first two dual simplex pivots of an example, each shown on both the primal and the dual dictionary; then a dual-based Phase I method.</p></li>
+            <li><div class="res-top"><a href="https://webspace.maths.qmul.ac.uk/felix.fischer/teaching/mor/notes/notes4.pdf" target="_blank" rel="noopener">Lecture 4: Advanced Simplex Procedures</a><span class="loc">&sect;4.2&ndash;4.3</span><span class="free">Free</span></div>
               <div class="res-meta">Mathematics of Operational Research (Cambridge Part III) &middot; F. Fischer, 2014</div>
-              <p>Short notes, including re-solving after a constraint is added; &sect;4.3 then covers Gomory&rsquo;s cutting plane method.</p></li>
+              <p>&sect;4.2: the method from a dual feasible start (c &ge; 0), and reading the dual solution from the final tableau. &sect;4.3: re-solving after a cut is added, in Gomory&rsquo;s cutting plane method.</p></li>
           </ul>
         </article>
       </div>
@@ -340,7 +340,7 @@
               <p>The original paper, cited in Tovey, Section 6.7.</p></li>
             <li><div class="res-top"><a href="https://doi.org/10.1002/nav.3800020406" target="_blank" rel="noopener">Cycling in the dual simplex algorithm</a></div>
               <div class="res-meta">E. M. L. Beale &middot; Naval Research Logistics Quarterly 2(4):269&ndash;275, 1955</div>
-              <p>An example of cycling built on the dual simplex method; cited in Tovey, Section 5.6.</p></li>
+              <p>An example of cycling built on the dual simplex method; cited in Tovey, Section 5.2 (Degeneracy).</p></li>
             <li><div class="res-top"><a href="https://doi.org/10.1007/BF01581089" target="_blank" rel="noopener">Steepest-edge simplex algorithms for linear programming</a></div>
               <div class="res-meta">J. J. Forrest, D. Goldfarb &middot; Mathematical Programming 57:341&ndash;374, 1992</div>
               <p>Steepest-edge pivot rules for simplex algorithms.</p></li>
@@ -367,7 +367,7 @@
               <p>Pivot random dictionaries in the browser; primal infeasible right-hand sides are highlighted.</p></li>
             <li><div class="res-top"><a href="https://ergo-code.github.io/HiGHS/stable/solvers/" target="_blank" rel="noopener">HiGHS documentation: Solvers</a><span class="free">Free</span></div>
               <div class="res-meta">HiGHS, an open-source LP and MIP solver</div>
-              <p>Its simplex solver uses the dual simplex method by default, as the faster and more robust choice.</p></li>
+              <p>Its simplex solver uses the dual simplex method by default, since it is usually faster and is more robust.</p></li>
             <li><div class="res-top"><a href="https://docs.scipy.org/doc/scipy/reference/optimize.linprog-highs-ds.html" target="_blank" rel="noopener">scipy.optimize.linprog(method=&rsquo;highs-ds&rsquo;)</a><span class="free">Free</span></div>
               <div class="res-meta">SciPy documentation</div>
               <p>Run the HiGHS dual simplex method from Python and compare its answer with your tableau.</p></li>
@@ -403,6 +403,7 @@
   <script src="js/problems.js"></script>
   <script src="js/plot.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/narration-data.js"></script>
   <script src="js/walkthrough.js"></script>
 </body>
 </html>

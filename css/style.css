@@ -13,7 +13,7 @@
   --ink: #191f28;
   --ink-2: #333d4b;
   --muted: #5f6a77;
-  --faint: #6b7480;
+  --faint: #646d79;
   --line: #e5e8eb;
   --line-strong: #cdd3da;
   --accent: #3182f6;
@@ -45,7 +45,7 @@
   --ink: #eceff3;
   --ink-2: #ccd2da;
   --muted: #9aa4b0;
-  --faint: #858f9b;
+  --faint: #8d97a3;
   --line: #262c35;
   --line-strong: #39414c;
   --accent: #4d94ff;
@@ -54,7 +54,7 @@
   --accent-soft: rgba(77, 148, 255, .14);
   --accent-line: rgba(77, 148, 255, .45);
   --btn: #2a6ad6;
-  --btn-hover: #3a78e2;
+  --btn-hover: #2462cc;
   --bad: #ff6470;
   --bad-ink: #ff6470;
   --bad-soft: rgba(255, 100, 112, .13);
@@ -100,7 +100,8 @@ header.bar {
   border-bottom: 1px solid var(--line);
 }
 .bar .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1.06rem; letter-spacing: -.03em; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1.06rem; letter-spacing: -.03em; text-decoration: none; white-space: nowrap; }
+nav.top a { white-space: nowrap; }
 .logo { width: 24px; height: 24px; }
 .logo path { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
 .logo circle { fill: var(--accent); }
@@ -262,7 +263,8 @@ table.custom-grid input { width: 4.8em; text-align: right; font-variant-numeric:
 .stepper li.done .n { background: var(--accent-soft); color: var(--accent-ink); }
 .stepper li.current { color: var(--ink); }
 .stepper li.current .n { background: var(--btn); color: #fff; box-shadow: 0 0 0 4px var(--accent-soft); }
-.stepper li.skipped { opacity: .45; }
+.stepper li { position: relative; }
+.stepper li.skipped { color: var(--muted); text-decoration: line-through; }
 
 /* ---------- tableau */
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; position: relative; }
@@ -328,7 +330,11 @@ table.grid tr.done input { cursor: default; }
 .msg.err .ic { background: var(--bad); }
 .msg.info { background: var(--accent-soft); }
 .msg.info .ic { background: var(--accent); }
-.msg.old { opacity: .55; animation: none; }
+/* an earlier message: muted by color, not opacity, so its text keeps 4.5:1 */
+.msg.old { color: var(--muted); animation: none; }
+.msg.old .ic { opacity: .6; }
+#step-title:focus { outline: none; }
+#step-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 
 .hint-view:empty, .result-view:empty, .values:empty { display: none; }
 .hint-view { background: var(--surface-2); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; font-size: .93rem; }
@@ -437,6 +443,7 @@ footer a { color: var(--accent-ink); text-decoration: none; font-weight: 600; }
   table.tableau tr.row-in { opacity: 1; transform: none; }
   /* without the flash, mark the entries that changed with a static tint */
   table.tableau td.changed { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+  :root[data-theme="dark"] table.tableau td.changed { background: color-mix(in srgb, var(--warn) 10%, transparent); }
 }
 
 /* responsive */
@@ -454,10 +461,13 @@ footer a { color: var(--accent-ink); text-decoration: none; font-weight: 600; }
   .wrap { padding-left: 16px; padding-right: 16px; }
   section.block { padding: 40px 16px; }
   footer .foot-grid { grid-template-columns: minmax(0, 1fr); }
-  nav.top a { display: none; }
   .facts { grid-template-columns: 1fr; }
   .card, .work { padding: 18px 16px; }
-  table.tableau th, table.tableau td { padding: 8px 10px; }
+  /* narrower cells so the RHS column of every tableau fits a phone screen */
+  table.tableau { font-size: .84rem; }
+  table.tableau th, table.tableau td { padding: 6px 6px; }
+  table.tableau th.lab { padding-right: 8px; }
+  table.tableau button.pick { padding: 2px 6px; font-size: .84rem; }
   table.grid input { width: 4.8em; }
   .stepper li { font-size: 0; gap: 0; }
   .stepper li.current { font-size: .8rem; gap: 6px; }
@@ -578,15 +588,26 @@ svg.plot.wt-intro .region { animation: regionin 1.2s ease-out; }
   .play { padding: 0 12px; }
   .voice { padding: 0 11px; }
   .restart, .ctrl-sep { display: none; }
-  /* narrower cells so the RHS column of the player tableau fits a phone screen */
   .player table.tableau { font-size: .84rem; }
   .player table.tableau th, .player table.tableau td { padding: 6px 6px; }
   .player table.tableau th.lab { padding-right: 8px; }
+  /* the title always takes its own row with room for two lines, so the controls below never move */
+  .player-step { flex: 1 1 100%; }
+  .player-step h3 { min-height: 2.5em; }
 }
 @media (max-width: 400px) {
-  .player table.tableau { font-size: .8rem; }
-  .player table.tableau th, .player table.tableau td { padding: 5px 4px; }
-  .player table.tableau th.lab { padding-right: 6px; }
+  table.tableau, .player table.tableau { font-size: .8rem; }
+  table.tableau th, table.tableau td, .player table.tableau th, .player table.tableau td { padding: 5px 4px; }
+  table.tableau th.lab, .player table.tableau th.lab { padding-right: 6px; }
+}
+@media (min-width: 681px) {
+  /* the title wraps instead of pushing the controls to a new row */
+  .player-top { flex-wrap: nowrap; align-items: flex-start; }
+  .player-step { flex: 1 1 auto; min-width: 0; }
+  .player-ctrl { flex: none; }
+}
+@media (max-width: 720px) {
+  nav.top a { display: none; }
 }
 
 /* ==========================================================================

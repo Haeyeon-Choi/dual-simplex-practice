@@ -1,0 +1,157 @@
+{
+ "problem": "sec6.2",
+ "steps": {
+  "frac": [
+   [
+    "The problem",
+    "We minimize 40 x 1 plus 50 x 2, subject to three constraints, with every variable at least zero.",
+    "In the picture, the shaded area is the feasible region, and each numbered line is one constraint."
+   ],
+   [
+    "Build the initial tableau",
+    "First, multiply each greater-than-or-equal constraint by minus one and add a slack variable, so that every row reads: row plus slack equals right-hand side.",
+    "Row zero is the objective row, x 0 minus c dot x equals zero, so its entries are the costs with their signs flipped."
+   ],
+   [
+    "Check the starting condition",
+    "The row-zero entries, minus 40 and minus 50, are all at most zero, so the tableau is dual feasible.",
+    "But the basic variables x 3, x 4, and x 5 are negative, with values minus 60, minus 15, and minus 90, so the basic solution is primal infeasible.",
+    "In the picture, the constraints it violates are drawn in red.",
+    "This is exactly the situation where the dual simplex method can start."
+   ],
+   [
+    "Iteration 1: choose the leaving variable",
+    "x 5 is minus 90, which is negative, so x 5 leaves the basis, and its row becomes the pivot row.",
+    "It is the most negative basic variable.",
+    "In the picture, its line is highlighted."
+   ],
+   [
+    "Iteration 1: ratio test",
+    "Only the negative entries of row x 5 can be pivots.",
+    "For each of them, divide the row-zero entry by the pivot-row entry and ignore the sign. The smallest ratio is 10, for x 1. So x 1 enters, and the pivot is minus 4.",
+    "Choosing a larger ratio would make some row-zero entry positive."
+   ],
+   [
+    "Iteration 1: divide the pivot row",
+    "Divide row x 5 by the pivot, minus 4.",
+    "The pivot entry becomes one, so x 1 is now basic in this row, with value 45 over 2."
+   ],
+   [
+    "Iteration 1: clear the pivot column",
+    "Now subtract multiples of the new x 1 row, so that column x 1 is zero in every other row.",
+    "The right-hand side of row zero rises from 0 to 900.",
+    "That is the dual objective, and it never goes down.",
+    "The basic solution moves to x 1 equals 45 over 2 and x 2 equals 0.",
+    "Two basic variables are still negative."
+   ],
+   [
+    "Iteration 2: choose the leaving variable",
+    "x 3 is minus 75 over 2, which is negative, so x 3 leaves the basis, and its row becomes the pivot row.",
+    "The most negative one is x 4, at minus 165 over 2.",
+    "The book picks x 3 here instead, and any negative basic variable is a valid choice.",
+    "In the picture, its line is highlighted."
+   ],
+   [
+    "Iteration 2: ratio test",
+    "Only the negative entries of row x 3 can be pivots.",
+    "For each of them, divide the row-zero entry by the pivot-row entry and ignore the sign. The smallest ratio is 16, for x 2. So x 2 enters, and the pivot is minus 5 over 4.",
+    "Choosing a larger ratio would make some row-zero entry positive."
+   ],
+   [
+    "Iteration 2: divide the pivot row",
+    "Divide row x 3 by the pivot, minus 5 over 4.",
+    "The pivot entry becomes one, so x 2 is now basic in this row, with value 30."
+   ],
+   [
+    "Iteration 2: clear the pivot column",
+    "Now subtract multiples of the new x 2 row, so that column x 2 is zero in every other row.",
+    "The right-hand side of row zero rises from 900 to 1500.",
+    "That is the dual objective, and it never goes down.",
+    "The basic solution moves to x 1 equals 0 and x 2 equals 30.",
+    "Every basic variable is now nonnegative."
+   ],
+   [
+    "Optimal",
+    "Every basic variable is now nonnegative, and every row-zero entry is at most zero, so the tableau is both primal and dual feasible. It is optimal.",
+    "The minimum is 1500, at x 1 equals 0 and x 2 equals 30.",
+    "Reading the dual solution from row zero gives y equals 16, 0, and 6, and b dot y is 1500, the same value."
+   ]
+  ],
+  "dec": [
+   [
+    "The problem",
+    "We minimize 40 x 1 plus 50 x 2, subject to three constraints, with every variable at least zero.",
+    "In the picture, the shaded area is the feasible region, and each numbered line is one constraint."
+   ],
+   [
+    "Build the initial tableau",
+    "First, multiply each greater-than-or-equal constraint by minus one and add a slack variable, so that every row reads: row plus slack equals right-hand side.",
+    "Row zero is the objective row, x 0 minus c dot x equals zero, so its entries are the costs with their signs flipped."
+   ],
+   [
+    "Check the starting condition",
+    "The row-zero entries, minus 40 and minus 50, are all at most zero, so the tableau is dual feasible.",
+    "But the basic variables x 3, x 4, and x 5 are negative, with values minus 60, minus 15, and minus 90, so the basic solution is primal infeasible.",
+    "In the picture, the constraints it violates are drawn in red.",
+    "This is exactly the situation where the dual simplex method can start."
+   ],
+   [
+    "Iteration 1: choose the leaving variable",
+    "x 5 is minus 90, which is negative, so x 5 leaves the basis, and its row becomes the pivot row.",
+    "It is the most negative basic variable.",
+    "In the picture, its line is highlighted."
+   ],
+   [
+    "Iteration 1: ratio test",
+    "Only the negative entries of row x 5 can be pivots.",
+    "For each of them, divide the row-zero entry by the pivot-row entry and ignore the sign. The smallest ratio is 10, for x 1. So x 1 enters, and the pivot is minus 4.",
+    "Choosing a larger ratio would make some row-zero entry positive."
+   ],
+   [
+    "Iteration 1: divide the pivot row",
+    "Divide row x 5 by the pivot, minus 4.",
+    "The pivot entry becomes one, so x 1 is now basic in this row, with value 22.5."
+   ],
+   [
+    "Iteration 1: clear the pivot column",
+    "Now subtract multiples of the new x 1 row, so that column x 1 is zero in every other row.",
+    "The right-hand side of row zero rises from 0 to 900.",
+    "That is the dual objective, and it never goes down.",
+    "The basic solution moves to x 1 equals 22.5 and x 2 equals 0.",
+    "Two basic variables are still negative."
+   ],
+   [
+    "Iteration 2: choose the leaving variable",
+    "x 3 is minus 37.5, which is negative, so x 3 leaves the basis, and its row becomes the pivot row.",
+    "The most negative one is x 4, at minus 82.5.",
+    "The book picks x 3 here instead, and any negative basic variable is a valid choice.",
+    "In the picture, its line is highlighted."
+   ],
+   [
+    "Iteration 2: ratio test",
+    "Only the negative entries of row x 3 can be pivots.",
+    "For each of them, divide the row-zero entry by the pivot-row entry and ignore the sign. The smallest ratio is 16, for x 2. So x 2 enters, and the pivot is minus 1.25.",
+    "Choosing a larger ratio would make some row-zero entry positive."
+   ],
+   [
+    "Iteration 2: divide the pivot row",
+    "Divide row x 3 by the pivot, minus 1.25.",
+    "The pivot entry becomes one, so x 2 is now basic in this row, with value 30."
+   ],
+   [
+    "Iteration 2: clear the pivot column",
+    "Now subtract multiples of the new x 2 row, so that column x 2 is zero in every other row.",
+    "The right-hand side of row zero rises from 900 to 1500.",
+    "That is the dual objective, and it never goes down.",
+    "The basic solution moves to x 1 equals 0 and x 2 equals 30.",
+    "Every basic variable is now nonnegative."
+   ],
+   [
+    "Optimal",
+    "Every basic variable is now nonnegative, and every row-zero entry is at most zero, so the tableau is both primal and dual feasible. It is optimal.",
+    "The minimum is 1500, at x 1 equals 0 and x 2 equals 30.",
+    "Reading the dual solution from row zero gives y equals 16, 0, and 6, and b dot y is 1500, the same value."
+   ]
+  ]
+ }
+}

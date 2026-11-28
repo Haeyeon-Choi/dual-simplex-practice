@@ -1,7 +1,8 @@
 /*
  * Core tests.  Run with:
- *   jsc js/fraction.js js/tableau.js js/problems.js js/plot.js js/walkthrough.js tests/core.test.js
+ *   jsc tools/dom-stub.js js/fraction.js js/tableau.js js/problems.js js/plot.js js/app.js js/narration-data.js js/walkthrough.js tests/core.test.js
  * or open tests/index.html in a browser.  A module that is not loaded is reported as a failure.
+ * (tools/dom-stub.js lets js/app.js load without a browser; the recorded-narration test needs it.)
  */
 (function (DS) {
   'use strict';
@@ -275,7 +276,7 @@
       assert((one.match(/class="spark-label/g) || []).length === 1, 'single point');
       const many = DS.Plot.sparkline(Array.from({ length: 20 }, (_, i) => i), Array.from({ length: 20 }, (_, i) => String(i)));
       const count = (many.match(/class="spark-label/g) || []).length;
-      assert(count <= 9 && many.indexOf('>19</span>') > 0, 'thinned to ' + count + ' with the last kept');
+      assert(count <= 6 && many.indexOf('>19</span>') > 0, 'thinned to ' + count + ' with the last kept');
     });
   }
 
@@ -314,9 +315,9 @@
       assert(tl.steps[6].point === 1 && tl.steps[10].point === 2 && tl.steps[3].point === 0, 'point index per step');
     });
     test('walkthrough rejects a pivot that fails the ratio test', () => {
-      let threw = false;
-      try { WT.buildTimeline(sec62, [{ r: 2, k: 0 }]); } catch (e) { threw = true; }
-      assert(threw, 'column x1 has a positive entry in row x4');
+      let message = '';
+      try { WT.buildTimeline(sec62, [{ r: 2, k: 0 }]); } catch (e) { message = String(e && e.message); }
+      assert(/fails the ratio test/.test(message), 'column x1 has a positive entry in row x4: ' + message);
     });
     test('walkthrough with default choices and with an infeasible LP', () => {
       const tl = WT.buildTimeline(sec62);
@@ -369,11 +370,27 @@
       const rm = say(mx);
       const last = rm.text[rm.text.length - 1].text;
       assert(/^Maximize/.test(rm.text[0].text) && /maximum is −8/.test(last) && /b&middot;y = −8/.test(last), last);
+      // for a max problem the row-0 RHS is -b.y: b.y falls while the RHS rises
+      const mclear = rm.tl.steps.map((s, i) => [s, i]).filter(x => x[0].kind === 'clear').map(x => rm.text[x[1]].text).join(' | ');
+      assert(/b&middot;y falls to −8/.test(mclear) && !/never decreases/.test(mclear), mclear);
+      const mxInf = PB.makeProblem({ sense: 'max', c: [-1, -1], rows: [[[1, 1], '>=', 20], [[-3, -2], '>=', 5]] });
+      const ri = say(mxInf);
+      const inf = ri.text[ri.text.length - 1].text;
+      assert(ri.tl.status === 'infeasible' && /b&middot;y decreases without bound/.test(inf), inf);
       const p9 = book.find(q => q.id === 'p6.9');
       const r9 = say(p9, null, { shown: false, region: false });
       assert(r9.text.every(d => !/picture/.test(d.text)), 'no picture sentences without a picture');
       const cl9 = r9.tl.steps.map((s, i) => [s, i]).filter(x => x[0].kind === 'clear').map(x => r9.text[x[1]].text);
       assert(cl9.every(s => /moves to x<sub>1<\/sub> = 5/.test(s)), cl9.join(' | '));
+      assert(/The only nonzero row-0 entry \(−7\) is &le; 0/.test(r9.text[2].text), r9.text[2].text);
+    });
+
+    test('narration names the book only on the book\'s path, and uses the problem\'s own variable symbol', () => {
+      const alt = say(sec62, [{ r: 1, k: 1 }]);
+      assert(alt.text.every(d => !/Section 6\.2 chooses/.test(d.text)), 'x3 first is not the book\'s choice');
+      const pi = book.find(q => q.id === 'sec6.2.1');
+      const rp = say(pi);
+      assert(/c&middot;π = 0/.test(rp.text[1].text) && !/c&middot;x/.test(rp.text.map(d => d.text).join(' ')), rp.text[1].text);
     });
 
     test('dual objective b.y equals the optimal value in every book example', () => {
@@ -427,6 +444,28 @@
       assert(/moves to x 1 equals 45 over 2 and x 2 equals 0\./.test(spoken(6)) && /Two basic variables are still negative\./.test(spoken(6)), spoken(6));
       assert(/gives y equals 16, 0, and 6, and b dot y is 1500/.test(spoken(11)), spoken(11));
     });
+
+    // with tools/dom-stub.js, js/app.js and js/narration-data.js loaded (see the command at the top)
+    if (DS.App && DS.NarrationAudio) {
+      test('recorded narration matches what every step says, in both number formats', () => {
+        const NA = DS.NarrationAudio;
+        const before = DS.App.state.settings.numFmt;
+        ['frac', 'dec'].forEach(f => {
+          DS.App.state.settings.numFmt = f;
+          const tl = WT.buildTimeline(sec62, WT.BOOK_PIVOTS['sec6.2']);
+          assert(NA.steps[f].length === tl.steps.length, f + ': ' + NA.steps[f].length + ' recordings for ' + tl.steps.length + ' steps');
+          tl.steps.forEach((s, i) => {
+            const d = WT.describe(s, { problem: sec62, tl, ui: DS.App.ui, pic: { shown: true, region: true } });
+            const say = [d.sayTitle].concat(d.sentences.map(x => x.say));
+            const r = NA.steps[f][i];
+            assert(JSON.stringify(r.say) === JSON.stringify(say), f + ' step ' + (i + 1) + ' changed since it was recorded: run tools/make_narration.py');
+            assert(r.times.length === d.sentences.length && r.times.every((t, k) => t[0] < t[1] && t[1] <= r.duration && (k === 0 || t[0] > r.times[k - 1][1])),
+              f + ' step ' + (i + 1) + ': sentence times');
+          });
+        });
+        DS.App.state.settings.numFmt = before;
+      });
+    }
 
     test('voices: natural ones first, robotic and non-English ones left out', () => {
       const fake = [

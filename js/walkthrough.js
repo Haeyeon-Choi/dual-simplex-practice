@@ -78,6 +78,16 @@
   const numberWord = n => (n >= 0 && n <= 10 ? NUMBER_WORDS[n] : String(n));
   const capitalize = s => s.charAt(0).toUpperCase() + s.slice(1);
 
+  // Section 6.2's own pivots (tableaux (6.1)-(6.3)): x5 leaves and x1 enters, then x3 leaves and x2 enters
+  const BOOK_PIVOTS = { 'sec6.2': [{ r: 3, k: 0 }, { r: 1, k: 1 }] };
+
+  /** True when iteration it removes row r and every earlier pivot of the timeline is the book's own. */
+  function followsBook(ctx, it, r) {
+    const bp = BOOK_PIVOTS[ctx.problem.id];
+    if (!bp || it >= bp.length || bp[it].r !== r || !ctx.tl) return false;
+    return ctx.tl.steps.every(s => s.kind !== 'clear' || s.it >= it || (s.r === bp[s.it].r && s.k === bp[s.it].k));
+  }
+
   /** "a", "a and b", "a, b, and c" */
   function andList(items) {
     if (items.length <= 1) return items.join('');
@@ -104,6 +114,8 @@
     const isMax = p.sense === 'max';
     const sn = q => speechText(fmt(q)); // spoken number: "minus 75 over 2"
     const sv = nm => speechText(v(nm)); // spoken variable: "x 5"
+    const cx = 'c&middot;' + p.symbol; // "c·x", or "c·π" for the Section 6.2.1 problem
+    const cxSay = 'c dot ' + speechText(p.symbol);
     const sentences = [];
     const S = (html, say) => { sentences.push({ html, say }); };
     const iter = s => 'Iteration ' + (s.it + 1) + ': ';
@@ -117,7 +129,7 @@
         const cons = ' constraint' + (m === 1 ? '' : 's');
         S((isMax ? 'Maximize ' : 'Minimize ') + obj + ' subject to ' + m + cons + ' and ' + (names.length === 1 ? v(names[0]) + ' &ge; 0' : 'every variable &ge; 0') + '.',
           'We ' + (isMax ? 'maximize ' : 'minimize ') + speechText(obj) + ', subject to ' + numberWord(m) + cons + ', with ' + (names.length === 1 ? sv(names[0]) : 'every variable') + ' at least zero.');
-        if (isMax) S('The tableau solves the equivalent problem: minimize &minus;c&middot;x.', 'The tableau solves the equivalent problem of minimizing minus c dot x.');
+        if (isMax) S('The tableau solves the equivalent problem: minimize &minus;' + cx + '.', 'The tableau solves the equivalent problem of minimizing minus ' + cxSay + '.');
         if (pic.shown && pic.region) {
           S('In the picture, the shaded set is the feasible region and each numbered line is a constraint.', 'In the picture, the shaded area is the feasible region, and each numbered line is one constraint.');
         } else if (pic.shown) {
@@ -140,11 +152,11 @@
         }
         const x0 = v(ui.rowLabel(T, 0));
         if (isMax) {
-          S('The tableau minimizes &minus;c&middot;x, so row 0 is ' + x0 + ' + c&middot;x = 0 and its entries are c<sub>j</sub>.',
-            'Because the tableau minimizes minus c dot x, row zero is ' + speechText(x0) + ' plus c dot x equals zero, and its entries are the costs themselves.');
+          S('The tableau minimizes &minus;' + cx + ', so row 0 is ' + x0 + ' + ' + cx + ' = 0 and its entries are c<sub>j</sub>.',
+            'Because the tableau minimizes minus ' + cxSay + ', row zero is ' + speechText(x0) + ' plus ' + cxSay + ' equals zero, and its entries are the costs themselves.');
         } else {
-          S('Row 0 is ' + x0 + ' &minus; c&middot;x = 0, so its entries are &minus;c<sub>j</sub>.',
-            'Row zero is the objective row, ' + speechText(x0) + ' minus c dot x equals zero, so its entries are the costs with their signs flipped.');
+          S('Row 0 is ' + x0 + ' &minus; ' + cx + ' = 0, so its entries are &minus;c<sub>j</sub>.',
+            'Row zero is the objective row, ' + speechText(x0) + ' minus ' + cxSay + ' equals zero, so its entries are the costs with their signs flipped.');
         }
         break;
       }
@@ -159,14 +171,18 @@
             pos.push(v(T.names[j]) + ': ' + fmt(q));
             posSay.push(sn(q) + ' under ' + sv(T.names[j]));
           });
-          S('Row 0 has positive entries (' + pos.join(', ') + '), so this tableau is <b>not dual feasible</b>.',
+          S('Row 0 has ' + (pos.length === 1 ? 'a positive entry (' : 'positive entries (') + pos.join(', ') + '), so this tableau is <b>not dual feasible</b>.',
             'Row zero has ' + (pos.length === 1 ? 'a positive entry, ' : 'positive entries, ') + andList(posSay) + ', so this tableau is not dual feasible.');
           S('The dual simplex method needs a dual feasible start, so it cannot begin here.', 'The dual simplex method needs a dual feasible start, so it cannot begin here.');
           break;
         }
         const nz = d.filter(q => !q.isZero());
-        const row0 = nz.length ? 'Row 0 entries (' + nz.map(fmt).join(', ') + ') are all &le; 0' : 'Every row-0 entry is 0';
-        const row0Say = nz.length ? 'The row-zero entries, ' + andList(nz.map(sn)) + ', are all at most zero' : 'Every row-zero entry is zero';
+        const row0 = !nz.length ? 'Every row-0 entry is 0'
+          : nz.length === 1 ? 'The only nonzero row-0 entry (' + fmt(nz[0]) + ') is &le; 0'
+            : 'Row 0 entries (' + nz.map(fmt).join(', ') + ') are all &le; 0';
+        const row0Say = !nz.length ? 'Every row-zero entry is zero'
+          : nz.length === 1 ? 'The only nonzero row-zero entry, ' + sn(nz[0]) + ', is at most zero'
+            : 'The row-zero entries, ' + andList(nz.map(sn)) + ', are all at most zero';
         if (TB.isPrimalFeasible(T)) {
           S(row0 + ', and every basic variable is &ge; 0.', row0Say + ', and every basic variable is at least zero.');
           S('The tableau is primal and dual feasible, so it is already optimal and no pivot is needed.', 'So the tableau is already optimal, and no pivot is needed.');
@@ -193,7 +209,7 @@
           sv(labN) + ' is ' + sn(val) + ', which is negative, so ' + sv(labN) + ' leaves the basis, and its row becomes the pivot row.');
         if (mostV.eq(val)) {
           S('It is the most negative basic variable.', 'It is the most negative basic variable.');
-        } else if (p.id === 'sec6.2') {
+        } else if (followsBook(ctx, step.it, step.r)) {
           S('The most negative is ' + v(mostN) + ' = ' + fmt(mostV) + '.', 'The most negative one is ' + sv(mostN) + ', at ' + sn(mostV) + '.');
           S('Section 6.2 chooses ' + v(labN) + ' here; any negative basic variable is a valid choice.', 'The book picks ' + sv(labN) + ' here instead, and any negative basic variable is a valid choice.');
         } else {
@@ -241,6 +257,11 @@
         if (z1.eq(z0)) {
           S('The RHS of row 0 stays at ' + fmt(z0) + ', because the entering column had row-0 entry 0 (a dual degenerate pivot).',
             'The right-hand side of row zero stays at ' + sn(z0) + ', because the entering column had a zero in row zero. This is a dual degenerate pivot.');
+        } else if (isMax) {
+          // the tableau minimizes -c.x: its row-0 RHS is -b.y for the y of the max problem
+          S('The RHS of row 0 rises from ' + fmt(z0) + ' to ' + fmt(z1) + '.', 'The right-hand side of row zero rises from ' + sn(z0) + ' to ' + sn(z1) + '.');
+          S('For a maximize problem it equals &minus;b&middot;y, so the dual objective b&middot;y falls to ' + fmt(z1.neg()) + '; it never increases.',
+            'For a maximize problem it equals minus b dot y, so the dual objective falls to ' + sn(z1.neg()) + ', and it never goes up.');
         } else {
           S('The RHS of row 0 rises from ' + fmt(z0) + ' to ' + fmt(z1) + '.', 'The right-hand side of row zero rises from ' + sn(z0) + ' to ' + sn(z1) + '.');
           S('It is the dual objective, and it never decreases.', 'That is the dual objective, and it never goes down.');
@@ -274,9 +295,11 @@
         const eq = ui.linearHTML(T.rows[step.r].slice(0, T.names.length), T.names);
         const rhs = TB.rhs(T, step.r);
         S('Row ' + v(labN) + ' has a negative RHS and no negative entry.', 'Row ' + sv(labN) + ' has a negative right-hand side and no negative entry.');
-        S('It reads ' + eq + ' = ' + fmt(rhs) + ', and no x &ge; 0 satisfies it, so the LP is infeasible.',
-          'Its equation says ' + speechText(eq) + ' equals ' + sn(rhs) + ', and no nonnegative x can satisfy that, so the linear program is infeasible.');
-        S('In the dual LP, this row gives a direction along which b&middot;y grows without bound.', 'In the dual, this row gives a direction along which b dot y grows without bound.');
+        // the dual of a max problem is min b.y, so along the ray b.y decreases without bound
+        const way = isMax ? 'decreases' : 'grows';
+        S('It reads ' + eq + ' = ' + fmt(rhs) + ', and no ' + p.symbol + ' &ge; 0 satisfies it, so the LP is infeasible.',
+          'Its equation says ' + speechText(eq) + ' equals ' + sn(rhs) + ', and no nonnegative ' + speechText(p.symbol) + ' can satisfy that, so the linear program is infeasible.');
+        S('In the dual LP, this row gives a direction along which b&middot;y ' + way + ' without bound.', 'In the dual, this row gives a direction along which b dot y ' + way + ' without bound.');
         break;
       }
       case 'cannot':
@@ -365,8 +388,11 @@
     optimal: 'Optimal', infeasible: 'Infeasible', cannot: 'Stop', limit: 'Limit',
   };
   const RATES = [0.8, 1, 1.2, 1.4];
-  const PREF_KEY = 'dual-simplex-practice.narration';
+  // v2: the recorded voice became the default, so choices saved for the browser voices start over
+  const PREF_KEY = 'dual-simplex-practice.narration.v2';
+  const RECORDED = 'recorded'; // voice-picker value of the recorded narration
   const MIN_STEP = 2600; // ms: picture transitions take 1 s and the cell flashes up to 2.5 s
+  const CHUNK_CHARS = 200; // online voices: at most about 12 s per utterance at 1x
 
   function createPlayer(root, problem, choices) {
     const ui = DS.App.ui;
@@ -503,7 +529,7 @@
         level.style.transform = levelTransform(T || tl.tableaux[0]);
         level.classList.toggle('on', !!T);
       }
-      z.textContent = T ? 'c·x = ' + fmt(TB.objectiveValue(T)) : '';
+      z.textContent = T ? 'c·' + problem.symbol + ' = ' + fmt(TB.objectiveValue(T)) : '';
       svg.classList.toggle('wt-intro', step.kind === 'problem');
       if (instant) {
         void svg.getBoundingClientRect(); // apply the new positions before transitions come back
@@ -556,7 +582,7 @@
           const y = TB.dualSolution(T, problem);
           return {
             table: ui.tableauHTML(T, { markRow0: true, markRhs: true }),
-            extra: '<div class="chips"><span class="chip">' + names.map((nm, j) => v(nm) + ' = ' + fmt(x[j])).join(', ') + '</span><span class="chip">c&middot;x = ' + fmt(TB.objectiveValue(T)) + '</span><span class="chip">y = (' + y.map(fmt).join(', ') + ')</span></div>',
+            extra: '<div class="chips"><span class="chip">' + names.map((nm, j) => v(nm) + ' = ' + fmt(x[j])).join(', ') + '</span><span class="chip">c&middot;' + problem.symbol + ' = ' + fmt(TB.objectiveValue(T)) + '</span><span class="chip">y = (' + y.map(fmt).join(', ') + ')</span></div>',
           };
         }
         case 'infeasible': return { table: ui.tableauHTML(T, { pivotRow: step.r, markRhs: true }), extra: '' };
@@ -577,46 +603,114 @@
     } catch (e) { /* storage unavailable: defaults */ }
     const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* ignore */ } };
 
+    // recorded narration (js/narration-data.js): the same voice on every browser and device
+    const REC = DS.NarrationAudio && DS.NarrationAudio.problem === problem.id ? DS.NarrationAudio : null;
+    let audioEl = null; // one element for every step, so a browser that unlocked it on Play keeps it unlocked
+    let preloadEl = null;
+    let raf = 0;
+
     let voices = []; // English voices of this browser, most natural first
-    let voice = null;
-    let speakGen = 0; // bumped by every stop; callbacks of older utterances compare against it and return
+    let voice = null; // the browser voice used when the recording is not
+    let recorded = false; // true: steps are played from the recording
+    let speakGen = 0; // bumped by every stop; callbacks of older readings compare against it and return
     let live = []; // utterances in flight (Chrome drops the events of garbage-collected utterances)
-    let curSentence = -1;
+    let curMarked = []; // sentences highlighted while they are read
     let armed = false; // set by the first Play: after that, steps chosen by hand are read aloud too
+    const canSpeak = () => !!(REC || synth);
 
     function voiceLabel(x) {
       return String(x.name).replace(/\s*-\s*English\b.*$/i, '') + ' · ' + x.lang;
     }
 
-    /** Re-read the browser's voice list (it fills in asynchronously) and keep the saved or the most natural voice. */
+    /** Re-read the browser's voice list (it fills in asynchronously); keep the saved choice, else the recording, else the most natural browser voice. */
     function refreshVoices() {
       voices = synth ? rankVoices(synth.getVoices()) : [];
-      voice = voices.find(x => x.voiceURI === prefs.voiceURI) || voices[0] || null;
+      const saved = voices.find(x => x.voiceURI === prefs.voiceURI);
+      voice = saved || voices[0] || null;
+      recorded = !!REC && !saved;
       if (el.voicePick) {
-        el.voicePick.innerHTML = voices.map(x => '<option value="' + ui.esc(x.voiceURI) + '">' + ui.esc(voiceLabel(x)) + '</option>').join('');
-        if (voice) el.voicePick.value = voice.voiceURI;
+        el.voicePick.innerHTML = (REC ? '<option value="' + RECORDED + '">Recorded narration · en-US</option>' : '') +
+          voices.map(x => '<option value="' + ui.esc(x.voiceURI) + '">' + ui.esc(voiceLabel(x)) + '</option>').join('');
+        el.voicePick.value = recorded ? RECORDED : (voice ? voice.voiceURI : '');
       }
-      if (el.voicePickWrap) el.voicePickWrap.hidden = !voices.length;
+      if (el.voicePickWrap) el.voicePickWrap.hidden = !REC && !voices.length;
       updateNote();
     }
 
     function updateNote() {
       if (!el.note) return;
-      if (!synth) {
+      if (!canSpeak()) {
         el.note.textContent = 'This browser has no speech synthesizer, so Play shows the steps without a voice. The arrow keys ← → step through.';
         return;
       }
       let t = 'Play reads each step aloud and moves on when the reading ends; the arrow keys ← → step through.';
-      // only basic voices here: say where the natural ones come from
-      if (!voice || voiceScore(voice) < 60) {
-        t += ' For a more natural voice, use Chrome or Edge, or download a Premium voice on a Mac (System Settings › Accessibility › Spoken Content › System voice › Manage Voices).';
+      // a basic browser voice is in use: say where the natural ones come from
+      if (!recorded && (!voice || voiceScore(voice) < 60)) {
+        t += ' For a more natural voice, pick Recorded narration' + (REC ? '' : ' (not available here)') + ', use Chrome or Edge, or download a Premium voice on a Mac (System Settings › Accessibility › Spoken Content › System voice › Manage Voices).';
       }
       el.note.textContent = t;
     }
 
-    function markSentence(k) {
-      curSentence = k;
-      el.text.querySelectorAll('.wt-s').forEach(s => s.classList.toggle('speaking', s.getAttribute('data-s') === String(k)));
+    /** The recording of the current step in the current number format, if its text is exactly what the step says now. */
+    function recordingFor() {
+      if (!REC) return null;
+      const list = REC.steps[DS.App.state.settings.numFmt === 'dec' ? 'dec' : 'frac'] || [];
+      const r = list[idx];
+      const say = [cur.sayTitle].concat(cur.sentences.map(s => s.say));
+      return r && r.say.length === say.length && r.say.every((s, i) => s === say[i]) ? { rec: r, next: list[idx + 1] } : null;
+    }
+
+    /** Play a recorded step; the sentence being read is highlighted from the recorded sentence times. */
+    function playRecording(found, done) {
+      stopSpeech();
+      const gen = speakGen;
+      const rec = found.rec;
+      if (!audioEl) audioEl = new window.Audio();
+      const a = audioEl;
+      let finished = false;
+      const finish = ok => {
+        if (finished || gen !== speakGen) return;
+        finished = true;
+        cancelAnimationFrame(raf);
+        setSpeaking(false);
+        markSentences([]);
+        if (done) done(ok);
+      };
+      a.onended = () => finish(true);
+      a.onerror = () => finish(false); // missing or undecodable file: the player goes on without a voice
+      a.src = rec.file;
+      a.defaultPlaybackRate = prefs.rate; // Chrome resets playbackRate to this whenever src changes
+      a.playbackRate = prefs.rate;
+      setSpeaking(true);
+      const started = a.play();
+      if (started && started.catch) started.catch(() => finish(false)); // blocked by an autoplay policy
+      const tick = () => {
+        if (finished || gen !== speakGen) return;
+        const t = a.currentTime;
+        let k = -1;
+        rec.times.forEach((span, i) => { if (t >= span[0] - 0.05) k = i; });
+        if (String(curMarked) !== String(k >= 0 ? [k] : [])) markSentences(k >= 0 ? [k] : []);
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      // fetch the next step's file now, so there is no gap when it starts
+      if (found.next) {
+        if (!preloadEl) { preloadEl = new window.Audio(); preloadEl.preload = 'auto'; }
+        if (!preloadEl.src || preloadEl.src.indexOf(found.next.file) < 0) preloadEl.src = found.next.file;
+      }
+    }
+
+    /** Read the current step: from the recording when it is chosen and matches the text, else with the browser's voice. */
+    function narrate(done) {
+      const found = recorded ? recordingFor() : null;
+      if (found) playRecording(found, done);
+      else if (synth) speak(speechChunks(), done);
+      else if (done) done(false);
+    }
+
+    function markSentences(list) {
+      curMarked = list;
+      el.text.querySelectorAll('.wt-s').forEach(s => s.classList.toggle('speaking', list.indexOf(parseInt(s.getAttribute('data-s'), 10)) >= 0));
     }
 
     function setSpeaking(on) {
@@ -628,63 +722,100 @@
       speakGen += 1;
       live = [];
       if (synth && (synth.speaking || synth.pending)) synth.cancel();
+      if (audioEl && !audioEl.paused) audioEl.pause();
+      cancelAnimationFrame(raf);
       setSpeaking(false);
-      markSentence(-1);
+      markSentences([]);
     }
 
-    function speechParts() {
-      const parts = [{ say: cur.sayTitle, sentence: -1 }];
-      cur.sentences.forEach((s, i) => parts.push({ say: s.say, sentence: i }));
-      return parts.filter(q => q.say);
+    /**
+     * The current step as utterances.  A voice installed on the device reads the whole step as one
+     * utterance, so the engine carries the intonation across sentences and pauses between them as in
+     * normal reading.  An online voice gets chunks of whole sentences up to CHUNK_CHARS, because some
+     * engines cut long online utterances off.  Each chunk records where each sentence starts, so word
+     * boundary events can highlight the sentence being read.
+     */
+    function speechChunks() {
+      const end = s => (/[.!?]$/.test(s) ? s : s + '.');
+      const pieces = [{ text: end(cur.sayTitle), sentence: -1 }].concat(cur.sentences.map((s, i) => ({ text: end(s.say), sentence: i })));
+      const whole = !voice || voice.localService !== false;
+      const chunks = [];
+      let c = null;
+      pieces.forEach(p => {
+        // the title always stays with the first sentence
+        const full = c && c.parts.some(q => q.sentence >= 0) && c.text.length + 1 + p.text.length > CHUNK_CHARS;
+        if (!c || (!whole && full)) { c = { text: '', parts: [] }; chunks.push(c); }
+        const start = c.text ? c.text.length + 1 : 0;
+        c.text += (c.text ? ' ' : '') + p.text;
+        c.parts.push({ sentence: p.sentence, start, end: c.text.length });
+      });
+      return chunks;
     }
 
-    /** Read the parts in order; done(ok) runs once at the end, with ok = false if the synthesizer failed. */
-    function speak(parts, done) {
+    /**
+     * Queue all chunks at once, so the engine goes from one to the next without a gap.  done(ok) runs
+     * once at the end, with ok = false if the synthesizer failed or got stuck.
+     */
+    function speak(chunks, done) {
       stopSpeech();
-      if (!synth || !parts.length) { if (done) done(false); return; }
+      if (!synth || !chunks.length) { if (done) done(false); return; }
       const gen = speakGen;
-      let i = 0;
-      setSpeaking(true);
+      let finished = false;
+      let startTimer = null;
+      const stallTimers = [];
       const finish = ok => {
-        if (gen !== speakGen) return;
+        if (finished || gen !== speakGen) return false;
+        finished = true;
+        clearTimeout(startTimer);
+        stallTimers.forEach(clearTimeout);
         live = [];
         setSpeaking(false);
-        markSentence(-1);
+        markSentences([]);
         if (done) done(ok);
+        return true;
       };
-      const next = () => {
-        if (gen !== speakGen) return;
-        if (i >= parts.length) { finish(true); return; }
-        const part = parts[i++];
-        const u = new window.SpeechSynthesisUtterance(part.say);
-        u.lang = voice ? voice.lang : 'en-US';
-        if (voice) u.voice = voice;
-        u.rate = prefs.rate;
-        let settled = false;
-        // some engines never fire 'end': move on after a generous estimate of the reading time
-        const guard = setTimeout(() => settle(), (wordCount(part.say) / (1.6 * prefs.rate) + 5) * 1000);
-        function settle() {
-          if (settled || gen !== speakGen) return;
-          settled = true;
-          clearTimeout(guard);
-          next();
-        }
-        u.onstart = () => { if (gen === speakGen) markSentence(part.sentence); };
-        u.onend = settle;
-        u.onerror = ev => {
-          if (gen !== speakGen || settled) return;
-          const err = ev && ev.error;
-          if (err === 'interrupted' || err === 'canceled') return;
-          settled = true;
-          clearTimeout(guard);
-          finish(false);
-        };
-        live.push(u);
-        if (synth.paused) synth.resume();
-        synth.speak(u);
+      // the engine failed or got stuck: end this reading, and the player goes on without a voice
+      const fail = () => {
+        if (!finish(false)) return;
+        speakGen += 1; // the cancel below must not reach the callbacks of this reading
+        synth.cancel();
       };
+      setSpeaking(true);
       // Chrome can drop an utterance queued in the same task as cancel(), so start on the next tick
-      setTimeout(next, 60);
+      setTimeout(() => {
+        if (gen !== speakGen) return;
+        startTimer = setTimeout(fail, 6000); // nothing started at all: a blocked or broken engine
+        chunks.forEach((c, n) => {
+          const u = new window.SpeechSynthesisUtterance(c.text);
+          u.lang = voice ? voice.lang : 'en-US';
+          if (voice) u.voice = voice;
+          u.rate = prefs.rate;
+          const sentences = c.parts.filter(q => q.sentence >= 0).map(q => q.sentence);
+          u.onstart = () => {
+            if (gen !== speakGen || finished) return;
+            clearTimeout(startTimer);
+            markSentences(sentences); // refined by the boundary events, where the engine sends them
+            // some engines never end an utterance: give up after a generous estimate of its reading time
+            stallTimers[n] = setTimeout(fail, (wordCount(c.text) / (1.6 * prefs.rate) + 5) * 1000);
+          };
+          u.onboundary = ev => {
+            if (gen !== speakGen || finished || typeof ev.charIndex !== 'number') return;
+            const part = c.parts.find(q => ev.charIndex >= q.start && ev.charIndex <= q.end);
+            if (part) markSentences(part.sentence >= 0 ? [part.sentence] : []);
+          };
+          u.onend = () => {
+            if (gen !== speakGen || finished) return;
+            clearTimeout(stallTimers[n]);
+            if (n === chunks.length - 1) finish(true);
+          };
+          // the player's own cancels bump speakGen first, so an error that gets here is the engine
+          // failing (Safari reports every failure as 'canceled')
+          u.onerror = () => { if (gen === speakGen && !finished) fail(); };
+          live.push(u);
+          synth.speak(u);
+        });
+        if (synth.paused) synth.resume();
+      }, 60);
     }
 
     // ---------- playback
@@ -692,21 +823,21 @@
     let timer = null;
     let stepStart = 0;
 
-    function stepWords() { return speechParts().reduce((s, q) => s + wordCount(q.say), 0); }
+    function stepWords() { return wordCount([cur.sayTitle].concat(cur.sentences.map(s => s.say)).join(' ')); }
     function readingTime() { return Math.max(4000, 2000 + 300 * stepWords()) / prefs.rate; }
 
     function runStep() {
       clearTimeout(timer);
       if (!playing) return;
       stepStart = now();
-      if (prefs.voice && synth) {
+      if (prefs.voice && canSpeak()) {
         const words = stepWords();
-        speak(speechParts(), ok => {
+        narrate(ok => {
           if (!playing) return;
           const spent = now() - stepStart;
           // an engine that reports the end far sooner than speech is possible is treated as silent
           const silent = !ok || spent < words / (6 * prefs.rate) * 1000;
-          timer = setTimeout(advance, silent ? Math.max(0, readingTime() - spent) : Math.max(700, MIN_STEP - spent));
+          timer = setTimeout(advance, silent ? Math.max(0, readingTime() - spent) : Math.max(450, MIN_STEP - spent));
         });
       } else {
         timer = setTimeout(advance, readingTime());
@@ -747,7 +878,7 @@
       idx = Math.max(0, Math.min(steps.length - 1, i));
       render();
       if (playing) runStep();
-      else if (armed && prefs.voice && synth) speak(speechParts(), null);
+      else if (armed && prefs.voice && canSpeak()) narrate(null);
     }
 
     function setVoice(on) {
@@ -761,7 +892,7 @@
         else timer = setTimeout(advance, Math.max(1500, readingTime() - (now() - stepStart)));
       } else if (on) {
         armed = true;
-        speak(speechParts(), null);
+        narrate(null);
       }
     }
 
@@ -769,19 +900,30 @@
       const wasSpeaking = root.classList.contains('is-speaking');
       prefs.rate = r;
       savePrefs();
-      if (playing) {
+      if (audioEl && !audioEl.paused) {
+        // a recording changes speed in place
+        audioEl.defaultPlaybackRate = r;
+        audioEl.playbackRate = r;
+      } else if (playing) {
         stopSpeech();
         runStep(); // restart the current step at the new speed
       } else if (wasSpeaking) {
-        speak(speechParts(), null);
+        narrate(null);
       }
     }
 
     function pickVoice(uri) {
       const x = voices.find(y => y.voiceURI === uri);
-      if (!x) return;
-      voice = x;
-      prefs.voiceURI = x.voiceURI;
+      if (uri === RECORDED && REC) {
+        recorded = true;
+        prefs.voiceURI = RECORDED;
+      } else if (x) {
+        recorded = false;
+        voice = x;
+        prefs.voiceURI = x.voiceURI;
+      } else {
+        return;
+      }
       savePrefs();
       updateNote();
       if (playing && prefs.voice) {
@@ -789,7 +931,7 @@
         runStep(); // read the current step again in the new voice
       } else if (prefs.voice) {
         armed = true;
-        speak(speechParts(), null); // let the listener hear the voice that was picked
+        narrate(null); // let the listener hear the voice that was picked
       }
     }
 
@@ -840,16 +982,16 @@
       const active = document.activeElement;
       el.prev.disabled = idx === 0;
       el.next.disabled = idx === steps.length - 1;
-      if ((active === el.prev && el.prev.disabled) || (active === el.next && el.next.disabled)) el.play.focus();
+      if ((active === el.prev && el.prev.disabled) || (active === el.next && el.next.disabled)) el.play.focus({ preventScroll: true });
       drawPicture(step);
       updatePlayButton();
     }
 
     /** Re-render the current step in place (after a change of the number format); speech is not interrupted. */
     function refresh() {
-      const keep = curSentence;
+      const keep = curMarked.slice();
       render();
-      if (keep >= 0) markSentence(keep);
+      if (keep.length) markSentences(keep);
     }
 
     // ---------- events
@@ -881,11 +1023,18 @@
     // pause when the player scrolls completely out of view; stop speaking when the page goes away
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(entries => {
-        entries.forEach(e => { if (!e.isIntersecting && playing) pause(); });
+        entries.forEach(e => {
+          if (e.isIntersecting) return;
+          if (playing) pause();
+          else stopSpeech(); // also a step read aloud after a click on Prev, Next or a chip
+        });
       }, { threshold: 0 });
       io.observe(root);
     }
-    window.addEventListener('pagehide', () => { if (synth) synth.cancel(); });
+    window.addEventListener('pagehide', () => {
+      if (synth) synth.cancel();
+      if (audioEl) audioEl.pause();
+    });
     // lay the picture out again for the new width, so its text keeps its size on phones and desktops
     if (hasPicture) {
       let rt = null;
@@ -902,26 +1051,27 @@
     if (synth) {
       if (synth.addEventListener) synth.addEventListener('voiceschanged', refreshVoices);
       else synth.onvoiceschanged = refreshVoices;
-    } else if (el.voice) {
-      el.voice.hidden = true;
     }
+    if (!canSpeak() && el.voice) el.voice.hidden = true;
     refreshVoices();
     buildPicture();
     render();
     updateVoiceButton();
-    return { go, play, pause, refresh, steps, get index() { return idx; }, get playing() { return playing; }, get voice() { return voice; } };
+    return {
+      go, play, pause, refresh, steps,
+      get index() { return idx; }, get playing() { return playing; }, get voice() { return voice; }, get recorded() { return recorded; },
+    };
   }
 
-  DS.Walkthrough = { buildTimeline, describe, speechText, rankVoices, createPlayer };
+  DS.Walkthrough = { buildTimeline, describe, speechText, rankVoices, createPlayer, BOOK_PIVOTS };
 
   if (typeof document !== 'undefined' && DS.App && DS.App.ui) {
     const start = () => {
       const root = document.getElementById('walkthrough');
       if (!root) return;
       const p = DS.Problems.bookExamples().find(q => q.id === 'sec6.2');
-      // Section 6.2's own choices: x5 leaves and x1 enters, then x3 leaves and x2 enters.
       try {
-        DS.Walkthrough.player = createPlayer(root, p, [{ r: 3, k: 0 }, { r: 1, k: 1 }]);
+        DS.Walkthrough.player = createPlayer(root, p, BOOK_PIVOTS['sec6.2']);
       } catch (e) {
         if (typeof console !== 'undefined') console.error(e);
       }
