@@ -18,9 +18,8 @@ source (section, tableau, or problem number).
    pivot choices (x5 leaves and x1 enters, then x3 leaves and x2 enters). Play reads every step aloud and
    moves on when the reading ends, highlighting the sentence being read. Each sentence on screen has a
    spoken version written for listening ("x 5 is minus 90, which is negative, so x 5 leaves the basis")
-   instead of a symbol-by-symbol reading. By default the narration is a recording (see *Narration audio*
-   below), so every visitor hears the same voice on any browser or phone. The voice menu also offers the
-   browser's own voices (Web Speech API), most natural first; the listener can change the speed or turn
+   instead of a symbol-by-symbol reading. The narration is a recording (see *Narration audio* below), so
+   every visitor hears the same voice on any browser or phone; the listener can change the speed or turn
    the voice off. Without a voice, each step stays up for its reading time. The arrow keys step through.
 2. **Problem** (02): book examples (Section 6.2 tableau (6.1), Section 6.2.1, Section 6.8 Problems 4, 5, 9),
    a random generator that keeps all entries small, and a custom LP editor.
@@ -68,8 +67,8 @@ Open `tests/index.html` in a browser, or run with JavaScriptCore on macOS:
 The tests check the book's tableaux (6.1) to (6.3) entry by entry, the Section 6.2.1 path, Problems 4, 5, and 9,
 the infeasibility certificate, max problems, `=` constraints, the random generator, the geometry, the sparkline
 labels, the walkthrough timeline (including a start that is not dual feasible and one that is already optimal),
-its narration (the book's choice in iteration 2, a degenerate pivot, max problems), the text sent to the speech
-synthesizer, and that the recorded narration still matches what every step says. A module that is not loaded
+its narration (the book's choice in iteration 2, a degenerate pivot, max problems), the spoken text, and that
+the recorded narration still matches what every step says. A module that is not loaded
 counts as a failure. `tools/dom-stub.js` only lets `js/app.js` load without a browser.
 
 ## Narration audio
@@ -77,9 +76,9 @@ counts as a failure. `tools/dom-stub.js` only lets `js/app.js` load without a br
 The Method narration is recorded with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an open-source
 text-to-speech model (Apache-2.0), voice `af_heart`: one MP3 per step in `audio/`, for both number formats
 (Fractions and Decimals), with the start and end time of every sentence in `js/narration-data.js`. The text comes
-from the page's own narration code, and the player uses a recording only when its text matches the step exactly;
-otherwise it falls back to the browser's voice. After changing the narration text, record it again
-(needs jsc, ffmpeg, and a Python environment with Kokoro):
+from the page's own narration code, and the player plays a recording only when its text matches the step exactly
+(a test checks this). After changing the narration text, record it again (needs jsc, ffmpeg, and a Python
+environment with Kokoro):
 
 ```bash
 python3 -m venv ~/Projects/.venv-kokoro && ~/Projects/.venv-kokoro/bin/pip install "kokoro>=0.9.4" soundfile
@@ -108,7 +107,7 @@ python3 -m venv ~/Projects/.venv-kokoro && ~/Projects/.venv-kokoro/bin/pip insta
 | `js/problems.js` | Book examples with their sources, random generator |
 | `js/plot.js` | SVG pictures of the primal and dual spaces, sparkline |
 | `js/app.js` | User interface of the Practice section (state machine over the steps above) |
-| `js/walkthrough.js` | Method section: timeline, narration text, speech, animated player |
+| `js/walkthrough.js` | Method section: timeline, narration text, recorded-narration playback, animated player |
 | `js/narration-data.js` | Recorded narration: file, duration, and sentence times of every step (generated) |
 | `audio/` | Recorded narration, one MP3 per distinct step text (generated) |
 | `css/style.css` | Styles (light and dark themes) |

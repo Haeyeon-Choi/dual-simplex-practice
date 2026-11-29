@@ -6,14 +6,14 @@
  *                                      sentences[i] = { html, say }: the sentence on screen and the
  *                                      same sentence written to be spoken         pure given ctx.ui; tested
  *   speechText(html)                -> plain English for speech           pure; tested
- *   rankVoices(voices)              -> English voices, most natural first  pure; tested
  *   createPlayer(root, problem, choices) -> player                        DOM; needs DS.App.ui
  *
  * Each iteration is shown in four steps: choose the leaving row, run the ratio test, divide the pivot
  * row, clear the pivot column.  The picture moves the basic solution, and the level line through it,
- * with CSS transitions.  Play advances through the steps.  When the browser has a speech synthesizer
- * (Web Speech API) and the voice is on, each step is read aloud and the next step starts after the
- * reading ends; otherwise each step stays up for its reading time (about 200 words per minute).
+ * with CSS transitions.  Play advances through the steps.  With the voice on, each step plays its
+ * recorded narration (js/narration-data.js, audio/; made by tools/make_narration.py from the `say`
+ * sentences) and the next step starts when it ends; otherwise each step stays up for its reading time
+ * (about 200 words per minute).
  */
 (function (DS) {
   'use strict';
@@ -356,43 +356,15 @@
     return t ? t.split(/\s+/).length : 0;
   }
 
-  // ------------------------------------------------------------------ voices (pure)
-  // macOS novelty voices and the Eloquence voices sound robotic; they are never offered
-  const ROBOTIC = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
-  const GOOD_NAMES = /^(Ava|Zoe|Evan|Nathan|Allison|Susan|Tom|Joelle|Noelle|Samantha|Daniel|Karen|Moira|Serena|Kate|Oliver|Arthur|Martha|Catherine|Gordon|Aaron|Nicky|Fiona|Lee|Tessa|Veena|Rishi)\b/i;
-
-  /** Higher = more natural.  -Infinity: not English, or a robotic voice. */
-  function voiceScore(x) {
-    const n = x.name || '';
-    if (!/^en([-_]|$)/i.test(x.lang || '') || ROBOTIC.test(n)) return -Infinity;
-    let s = 0;
-    if (/Natural|Neural/i.test(n)) s += 100; // Edge: "Microsoft Ava Online (Natural) - English (United States)"
-    if (/Premium/i.test(n)) s += 90; // macOS and iOS downloadable voices
-    if (/Enhanced/i.test(n)) s += 70;
-    if (/^Google/i.test(n)) s += 60; // Chrome's online voices
-    if (GOOD_NAMES.test(n)) s += 20;
-    if (/^en[-_]US/i.test(x.lang)) s += 8;
-    else if (/^en[-_]GB/i.test(x.lang)) s += 6;
-    return s;
-  }
-
-  /** English voices that are not robotic, most natural first. */
-  function rankVoices(list) {
-    return (list || []).filter(x => voiceScore(x) > -Infinity)
-      .sort((a, b) => voiceScore(b) - voiceScore(a) || String(a.name).localeCompare(String(b.name)));
-  }
-
   // ------------------------------------------------------------------ player (browser only)
   const STEP_LABEL = {
     problem: 'LP', build: 'Build', start: 'Start', leave: 'Leave', enter: 'Enter', divide: 'Divide', clear: 'Clear',
     optimal: 'Optimal', infeasible: 'Infeasible', cannot: 'Stop', limit: 'Limit',
   };
   const RATES = [0.8, 1, 1.2, 1.4];
-  // v2: the recorded voice became the default, so choices saved for the browser voices start over
+  // v2: since the recorded narration, settings saved for the earlier browser voices start over
   const PREF_KEY = 'dual-simplex-practice.narration.v2';
-  const RECORDED = 'recorded'; // voice-picker value of the recorded narration
   const MIN_STEP = 2600; // ms: picture transitions take 1 s and the cell flashes up to 2.5 s
-  const CHUNK_CHARS = 200; // online voices: at most about 12 s per utterance at 1x
 
   function createPlayer(root, problem, choices) {
     const ui = DS.App.ui;
@@ -406,7 +378,7 @@
       count: $('[data-wt="count"]'), title: $('[data-wt="title"]'), table: $('[data-wt="table"]'), extra: $('[data-wt="extra"]'),
       text: $('[data-wt="text"]'), bar: $('[data-wt="bar"]'), timeline: $('[data-wt="timeline"]'), plot: $('[data-wt="plot"]'),
       prev: $('[data-wt="prev"]'), next: $('[data-wt="next"]'), play: $('[data-wt="play"]'), voice: $('[data-wt="voice"]'),
-      rate: $('[data-wt="rate"]'), note: $('[data-wt="note"]'), voicePick: $('[data-wt="voicepick"]'), voicePickWrap: $('[data-wt="voicepick-wrap"]'),
+      rate: $('[data-wt="rate"]'), note: $('[data-wt="note"]'),
     };
     const now = () => (window.performance && performance.now ? performance.now() : Date.now());
 
@@ -592,63 +564,47 @@
       }
     }
 
-    // ---------- voice: Web Speech API
-    const synth = window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function' ? window.speechSynthesis : null;
-    const prefs = { voice: true, rate: 1, voiceURI: '' };
+    // ---------- voice: the recorded narration (js/narration-data.js), the same on every browser and device
+    const REC = DS.NarrationAudio && DS.NarrationAudio.problem === problem.id ? DS.NarrationAudio : null;
+    const prefs = { voice: true, rate: 1 };
     try {
       const s = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
       if (s && typeof s.voice === 'boolean') prefs.voice = s.voice;
       if (s && RATES.indexOf(s.rate) >= 0) prefs.rate = s.rate;
-      if (s && typeof s.voiceURI === 'string') prefs.voiceURI = s.voiceURI;
     } catch (e) { /* storage unavailable: defaults */ }
     const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* ignore */ } };
 
-    // recorded narration (js/narration-data.js): the same voice on every browser and device
-    const REC = DS.NarrationAudio && DS.NarrationAudio.problem === problem.id ? DS.NarrationAudio : null;
     let audioEl = null; // one element for every step, so a browser that unlocked it on Play keeps it unlocked
     let preloadEl = null;
     let raf = 0;
-
-    let voices = []; // English voices of this browser, most natural first
-    let voice = null; // the browser voice used when the recording is not
-    let recorded = false; // true: steps are played from the recording
     let speakGen = 0; // bumped by every stop; callbacks of older readings compare against it and return
-    let live = []; // utterances in flight (Chrome drops the events of garbage-collected utterances)
     let curMarked = []; // sentences highlighted while they are read
     let armed = false; // set by the first Play: after that, steps chosen by hand are read aloud too
-    const canSpeak = () => !!(REC || synth);
-
-    function voiceLabel(x) {
-      return String(x.name).replace(/\s*-\s*English\b.*$/i, '') + ' · ' + x.lang;
-    }
-
-    /** Re-read the browser's voice list (it fills in asynchronously); keep the saved choice, else the recording, else the most natural browser voice. */
-    function refreshVoices() {
-      voices = synth ? rankVoices(synth.getVoices()) : [];
-      const saved = voices.find(x => x.voiceURI === prefs.voiceURI);
-      voice = saved || voices[0] || null;
-      recorded = !!REC && !saved;
-      if (el.voicePick) {
-        el.voicePick.innerHTML = (REC ? '<option value="' + RECORDED + '">Recorded narration · en-US</option>' : '') +
-          voices.map(x => '<option value="' + ui.esc(x.voiceURI) + '">' + ui.esc(voiceLabel(x)) + '</option>').join('');
-        el.voicePick.value = recorded ? RECORDED : (voice ? voice.voiceURI : '');
-      }
-      if (el.voicePickWrap) el.voicePickWrap.hidden = !REC && !voices.length;
-      updateNote();
-    }
+    const canSpeak = () => !!REC && typeof window.Audio === 'function';
 
     function updateNote() {
       if (!el.note) return;
-      if (!canSpeak()) {
-        el.note.textContent = 'This browser has no speech synthesizer, so Play shows the steps without a voice. The arrow keys ← → step through.';
-        return;
-      }
-      let t = 'Play reads each step aloud and moves on when the reading ends; the arrow keys ← → step through.';
-      // a basic browser voice is in use: say where the natural ones come from
-      if (!recorded && (!voice || voiceScore(voice) < 60)) {
-        t += ' For a more natural voice, pick Recorded narration' + (REC ? '' : ' (not available here)') + ', use Chrome or Edge, or download a Premium voice on a Mac (System Settings › Accessibility › Spoken Content › System voice › Manage Voices).';
-      }
-      el.note.textContent = t;
+      el.note.textContent = canSpeak()
+        ? 'Play reads each step aloud and moves on when the reading ends; the arrow keys ← → step through.'
+        : 'Play shows the steps one after another; the arrow keys ← → step through.';
+    }
+
+    function markSentences(list) {
+      curMarked = list;
+      el.text.querySelectorAll('.wt-s').forEach(s => s.classList.toggle('speaking', list.indexOf(parseInt(s.getAttribute('data-s'), 10)) >= 0));
+    }
+
+    function setSpeaking(on) {
+      root.classList.toggle('is-speaking', on);
+      if (el.voice) el.voice.classList.toggle('is-speaking', on);
+    }
+
+    function stopSpeech() {
+      speakGen += 1;
+      if (audioEl && !audioEl.paused) audioEl.pause();
+      cancelAnimationFrame(raf);
+      setSpeaking(false);
+      markSentences([]);
     }
 
     /** The recording of the current step in the current number format, if its text is exactly what the step says now. */
@@ -700,122 +656,11 @@
       }
     }
 
-    /** Read the current step: from the recording when it is chosen and matches the text, else with the browser's voice. */
+    /** Read the current step from its recording; without one, done(false) and the step stays up for its reading time. */
     function narrate(done) {
-      const found = recorded ? recordingFor() : null;
+      const found = canSpeak() ? recordingFor() : null;
       if (found) playRecording(found, done);
-      else if (synth) speak(speechChunks(), done);
       else if (done) done(false);
-    }
-
-    function markSentences(list) {
-      curMarked = list;
-      el.text.querySelectorAll('.wt-s').forEach(s => s.classList.toggle('speaking', list.indexOf(parseInt(s.getAttribute('data-s'), 10)) >= 0));
-    }
-
-    function setSpeaking(on) {
-      root.classList.toggle('is-speaking', on);
-      if (el.voice) el.voice.classList.toggle('is-speaking', on);
-    }
-
-    function stopSpeech() {
-      speakGen += 1;
-      live = [];
-      if (synth && (synth.speaking || synth.pending)) synth.cancel();
-      if (audioEl && !audioEl.paused) audioEl.pause();
-      cancelAnimationFrame(raf);
-      setSpeaking(false);
-      markSentences([]);
-    }
-
-    /**
-     * The current step as utterances.  A voice installed on the device reads the whole step as one
-     * utterance, so the engine carries the intonation across sentences and pauses between them as in
-     * normal reading.  An online voice gets chunks of whole sentences up to CHUNK_CHARS, because some
-     * engines cut long online utterances off.  Each chunk records where each sentence starts, so word
-     * boundary events can highlight the sentence being read.
-     */
-    function speechChunks() {
-      const end = s => (/[.!?]$/.test(s) ? s : s + '.');
-      const pieces = [{ text: end(cur.sayTitle), sentence: -1 }].concat(cur.sentences.map((s, i) => ({ text: end(s.say), sentence: i })));
-      const whole = !voice || voice.localService !== false;
-      const chunks = [];
-      let c = null;
-      pieces.forEach(p => {
-        // the title always stays with the first sentence
-        const full = c && c.parts.some(q => q.sentence >= 0) && c.text.length + 1 + p.text.length > CHUNK_CHARS;
-        if (!c || (!whole && full)) { c = { text: '', parts: [] }; chunks.push(c); }
-        const start = c.text ? c.text.length + 1 : 0;
-        c.text += (c.text ? ' ' : '') + p.text;
-        c.parts.push({ sentence: p.sentence, start, end: c.text.length });
-      });
-      return chunks;
-    }
-
-    /**
-     * Queue all chunks at once, so the engine goes from one to the next without a gap.  done(ok) runs
-     * once at the end, with ok = false if the synthesizer failed or got stuck.
-     */
-    function speak(chunks, done) {
-      stopSpeech();
-      if (!synth || !chunks.length) { if (done) done(false); return; }
-      const gen = speakGen;
-      let finished = false;
-      let startTimer = null;
-      const stallTimers = [];
-      const finish = ok => {
-        if (finished || gen !== speakGen) return false;
-        finished = true;
-        clearTimeout(startTimer);
-        stallTimers.forEach(clearTimeout);
-        live = [];
-        setSpeaking(false);
-        markSentences([]);
-        if (done) done(ok);
-        return true;
-      };
-      // the engine failed or got stuck: end this reading, and the player goes on without a voice
-      const fail = () => {
-        if (!finish(false)) return;
-        speakGen += 1; // the cancel below must not reach the callbacks of this reading
-        synth.cancel();
-      };
-      setSpeaking(true);
-      // Chrome can drop an utterance queued in the same task as cancel(), so start on the next tick
-      setTimeout(() => {
-        if (gen !== speakGen) return;
-        startTimer = setTimeout(fail, 6000); // nothing started at all: a blocked or broken engine
-        chunks.forEach((c, n) => {
-          const u = new window.SpeechSynthesisUtterance(c.text);
-          u.lang = voice ? voice.lang : 'en-US';
-          if (voice) u.voice = voice;
-          u.rate = prefs.rate;
-          const sentences = c.parts.filter(q => q.sentence >= 0).map(q => q.sentence);
-          u.onstart = () => {
-            if (gen !== speakGen || finished) return;
-            clearTimeout(startTimer);
-            markSentences(sentences); // refined by the boundary events, where the engine sends them
-            // some engines never end an utterance: give up after a generous estimate of its reading time
-            stallTimers[n] = setTimeout(fail, (wordCount(c.text) / (1.6 * prefs.rate) + 5) * 1000);
-          };
-          u.onboundary = ev => {
-            if (gen !== speakGen || finished || typeof ev.charIndex !== 'number') return;
-            const part = c.parts.find(q => ev.charIndex >= q.start && ev.charIndex <= q.end);
-            if (part) markSentences(part.sentence >= 0 ? [part.sentence] : []);
-          };
-          u.onend = () => {
-            if (gen !== speakGen || finished) return;
-            clearTimeout(stallTimers[n]);
-            if (n === chunks.length - 1) finish(true);
-          };
-          // the player's own cancels bump speakGen first, so an error that gets here is the engine
-          // failing (Safari reports every failure as 'canceled')
-          u.onerror = () => { if (gen === speakGen && !finished) fail(); };
-          live.push(u);
-          synth.speak(u);
-        });
-        if (synth.paused) synth.resume();
-      }, 60);
     }
 
     // ---------- playback
@@ -912,29 +757,6 @@
       }
     }
 
-    function pickVoice(uri) {
-      const x = voices.find(y => y.voiceURI === uri);
-      if (uri === RECORDED && REC) {
-        recorded = true;
-        prefs.voiceURI = RECORDED;
-      } else if (x) {
-        recorded = false;
-        voice = x;
-        prefs.voiceURI = x.voiceURI;
-      } else {
-        return;
-      }
-      savePrefs();
-      updateNote();
-      if (playing && prefs.voice) {
-        stopSpeech();
-        runStep(); // read the current step again in the new voice
-      } else if (prefs.voice) {
-        armed = true;
-        narrate(null); // let the listener hear the voice that was picked
-      }
-    }
-
     function updatePlayButton() {
       const label = playing ? 'Pause' : (idx === steps.length - 1 ? 'Replay' : 'Play');
       el.play.setAttribute('aria-label', label);
@@ -1013,7 +835,6 @@
         if (RATES.indexOf(r) >= 0) setRate(r);
       });
     }
-    if (el.voicePick) el.voicePick.addEventListener('change', () => pickVoice(el.voicePick.value));
     root.addEventListener('keydown', ev => {
       if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return; // leave browser shortcuts alone
       if (ev.target.matches && ev.target.matches('input, select, textarea')) return;
@@ -1031,10 +852,7 @@
       }, { threshold: 0 });
       io.observe(root);
     }
-    window.addEventListener('pagehide', () => {
-      if (synth) synth.cancel();
-      if (audioEl) audioEl.pause();
-    });
+    window.addEventListener('pagehide', () => { if (audioEl) audioEl.pause(); });
     // lay the picture out again for the new width, so its text keeps its size on phones and desktops
     if (hasPicture) {
       let rt = null;
@@ -1048,22 +866,15 @@
       });
     }
 
-    if (synth) {
-      if (synth.addEventListener) synth.addEventListener('voiceschanged', refreshVoices);
-      else synth.onvoiceschanged = refreshVoices;
-    }
     if (!canSpeak() && el.voice) el.voice.hidden = true;
-    refreshVoices();
+    updateNote();
     buildPicture();
     render();
     updateVoiceButton();
-    return {
-      go, play, pause, refresh, steps,
-      get index() { return idx; }, get playing() { return playing; }, get voice() { return voice; }, get recorded() { return recorded; },
-    };
+    return { go, play, pause, refresh, steps, get index() { return idx; }, get playing() { return playing; } };
   }
 
-  DS.Walkthrough = { buildTimeline, describe, speechText, rankVoices, createPlayer, BOOK_PIVOTS };
+  DS.Walkthrough = { buildTimeline, describe, speechText, createPlayer, BOOK_PIVOTS };
 
   if (typeof document !== 'undefined' && DS.App && DS.App.ui) {
     const start = () => {

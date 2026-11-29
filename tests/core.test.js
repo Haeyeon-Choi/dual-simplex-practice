@@ -466,18 +466,6 @@
         DS.App.state.settings.numFmt = before;
       });
     }
-
-    test('voices: natural ones first, robotic and non-English ones left out', () => {
-      const fake = [
-        { name: 'Samantha', lang: 'en-US', voiceURI: 'a' }, { name: 'Albert', lang: 'en-US', voiceURI: 'b' },
-        { name: 'Google US English', lang: 'en-US', voiceURI: 'c', localService: false },
-        { name: 'Microsoft Ava Online (Natural) - English (United States)', lang: 'en-US', voiceURI: 'd', localService: false },
-        { name: 'Ava (Premium)', lang: 'en-US', voiceURI: 'e' }, { name: 'Daniel', lang: 'en-GB', voiceURI: 'f' },
-        { name: 'Thomas', lang: 'fr-FR', voiceURI: 'g' }, { name: 'Grandma (English (US))', lang: 'en-US', voiceURI: 'h' },
-      ];
-      const order = WT.rankVoices(fake).map(x => x.voiceURI).join('');
-      assert(order === 'edcaf', 'order ' + order);
-    });
   }
 
   report('');
